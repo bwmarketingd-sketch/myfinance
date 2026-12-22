@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#12804D"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My Finance">
+<html lang="pt-BR" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B1410"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="My Finance">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>My Finance</title>
@@ -483,6 +483,7 @@ textarea.box{width:100%;min-height:90px;border:1.5px solid var(--line);backgroun
 .mic .wave i{width:4px;height:10px;border-radius:2px;background:currentColor}
 .ask.on{border-color:var(--out)}
 .ask.on .mic{background:var(--out)}
+.inst{border-color:var(--accent)}.passos{margin:4px 0 0;padding-left:24px;font-size:17px;line-height:1.7}
 .ask.on .mic svg{display:none}.ask.on .wave{display:flex}
 @media (prefers-reduced-motion:no-preference){
   .ask.on .wave i{animation:wv .8s ease-in-out infinite alternate}
@@ -635,7 +636,7 @@ h2{font-size:21px}.sec-h small,.hint0,.helper,.lastl{font-size:15px;line-height:
 <script>
 (function(){
 "use strict";
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -717,13 +718,13 @@ function fatVenc(cd, key){ const [y,m]=key.split("-").map(Number); const last=ne
 function fatClose(cd, key){ const [y,m]=key.split("-").map(Number); const cm = cd.vence > cd.fecha ? m-1 : m-2; const dt=new Date(y,cm,1); const last=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate(); return dt.getFullYear()+"-"+pad(dt.getMonth()+1)+"-"+pad(Math.min(cd.fecha,last)); }
 
 function seedState(){ // conta nova: totalmente zerada
-  return { v:SCHEMA, seeded:false, m5:true, theme:"light", nome:"", email:"", last:null, accounts:[], cards:[], tx:[], trash:[], bshow:{}, cats:JSON.parse(JSON.stringify(DEF_CATS)), budgets:{}, split:[], learn:{in:{},out:{}}, sim:{} };
+  return { v:SCHEMA, seeded:false, m5:true, theme:"dark", nome:"", email:"", last:null, accounts:[], cards:[], tx:[], trash:[], bshow:{}, cats:JSON.parse(JSON.stringify(DEF_CATS)), budgets:{}, split:[], learn:{in:{},out:{}}, sim:{} };
 }
 let S;
 function migrate(o){
   if(!o || !Array.isArray(o.tx)) return seedState();
   o.trash = o.trash||[]; o.bshow = o.bshow||{}; o.budgets = o.budgets||{}; o.split = o.split||[]; o.sim = o.sim||seedState().sim; o.accounts = o.accounts||[];
-  if(o.theme!=="dark") o.theme="light";
+  if(!o.temaOk || o.theme!=="light") o.theme="dark";
   const lim = Date.now()-30*864e5; o.trash = o.trash.filter(x=>new Date(x.del).getTime()>lim);
   return o;
 }
@@ -1550,7 +1551,7 @@ function viewPerfil(){
   const accAct = accActForm;
   return '<section class="view">'+
     '<div class="prof"><div class="avatar">'+(ini?esc(ini[0].toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>')+'</div><div style="min-width:0"><h2>'+(ini?esc(ini):"Seu perfil")+'</h2><small style="color:var(--muted)">'+(S.email?esc(S.email):S.tx.length+' lançamentos salvos')+'</small></div></div>'+
-    '<div class="card set"><div class="label">Minha conta</div><p class="hint0">Você entrou como <b>'+esc((USER&&USER.email)||"")+'</b>. Seus dados ficam salvos na nuvem. Quem usa outra conta não vê.</p><button class="btn ghost bigbtn" data-sair="1">Sair da conta</button></div>'+
+    instCard(true)+'<div class="card set"><div class="label">Minha conta</div><p class="hint0">Você entrou como <b>'+esc((USER&&USER.email)||"")+'</b>. Seus dados ficam salvos na nuvem. Quem usa outra conta não vê.</p><button class="btn ghost bigbtn" data-sair="1">Sair da conta</button></div>'+
     '<div class="card set"><div class="label">Tema</div><div class="seg" role="group" aria-label="Tema">'+[["light","Claro"],["dark","Escuro"]].map(([k,l])=>'<button data-theme-set="'+k+'" aria-pressed="'+(S.theme===k)+'">'+l+'</button>').join("")+'</div></div>'+
     '<div class="card set"><div class="label">Investimentos</div><label class="check switch"><input type="checkbox" id="pf-inv"'+(S.invOn?" checked":"")+'><span>Ativar área de investimentos</span></label><p class="hint0">Mostra a aba Investir, com caixinhas, divisão da renda e simulador de aposentadoria. Se você não investe, deixe desligado. Seus dados não são apagados.</p></div>'+
     '<div class="card set" id="sec-familia"><div class="sec-h"><div class="label">Família</div><small style="color:var(--muted)">'+peopleList().length+' pessoas</small></div>'+
@@ -1725,7 +1726,7 @@ function submitOnb(){
 }
 
 /* ======================= RENDER ======================= */
-function applyTheme(){ document.documentElement.setAttribute("data-theme", S.theme==="dark"?"dark":"light"); }
+function applyTheme(){ const mt=document.querySelector('meta[name="theme-color"]'); if(mt) mt.content=S.theme==="dark"?"#0B1410":"#12804D"; document.documentElement.setAttribute("data-theme", S.theme==="dark"?"dark":"light"); }
 function headerInfo(){ const v = cashAccs().reduce((s,a)=>s+accBalance(a),0); const el=$("#lastNote"); el.textContent = money(v); el.style.color = v<0 ? "var(--out)" : ""; }
 function render(){
   for(const a of S.accounts){ if(!a.own) a.own="p_me"; if(!a.rend) a.rend={tipo:a.tipo==="invest"?"cdi":"nao",pct:100,isento:false}; }
@@ -1833,8 +1834,8 @@ function wordsToNum(s){ // "cento e vinte e cinco" -> "125"; "2 mil e 500" -> "2
   }
   return milNum(out.join(""));
 }
-const V_IN = /\b(recebi|recebemos|receber|recebido|ganhei|ganhamos|entrou|entraram|entrada|caiu|cairam|vendi|vendemos|depositaram|depositou|rendeu|faturei|me (pagou|pagaram|deu|deram|mandou|mandaram|transferiu|devolveu))\b/;
-const V_OUT = /\b(gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|compra|saiu|saida|despesa|torrei|dei|doei|mandei|enviei|abasteci|almocei|jantei|lanchei|comi|bebi|assinei|custou|deixei|fiz|perdi|emprestei)\b/;
+const V_IN = /\b(recebi|recebemos|receber|recebido|ganhei|ganhamos|entrou|entraram|entrada|caiu|cairam|vendi|vendemos|depositaram|depositou|rendeu|faturei|faturamos|pingou|pintou|descolei|embolsei|me (passou|passaram|pagou|pagaram|deu|deram|mandou|mandaram|transferiu|devolveu))\b/;
+const V_OUT = /\b(gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|compra|saiu|saida|despesa|torrei|dei|doei|mandei|enviei|abasteci|almocei|jantei|lanchei|comi|bebi|assinei|custou|deixei|fiz|perdi|emprestei|desembolsei|larguei|meti|rachei|peguei|tomei|morri|pedi|recarreguei|consertei)\b/;
 const V_TR = /\b(transferi|transferir|passei|guardei|guardar|poupei|apliquei|investi|aportei|resgatei|saquei|depositei)\b/;
 const KW = { in:{
   "Salário":"salario|pagamento do mes|holerite|contracheque","Adiantamento (vale)":"adiantamento|vale","13º salário":"decimo terceiro|13o|13 salario|decimo","Férias":"ferias","Hora extra":"hora extra|horas extras","Comissão":"comissao","Bônus e PLR":"bonus|plr","Pró-labore":"pro labore|pro-labore","Freelance e bicos":"freela|freelance|bico|diaria","Serviços prestados":"cliente|servico|projeto|trafego|consultoria|marketing|mensalidade","Cachê e apresentações":"cache|show|apresentacao|banda|tocar|casamento",
@@ -1850,6 +1851,33 @@ const KW = { in:{
   "Ração e pet shop":"racao|pet shop|petshop|pet|banho do cachorro|cachorro|gato","Veterinário":"veterinario|veterinaria","Empréstimo":"emprestimo|emprestei","Juros e tarifas bancárias":"juros|tarifa|taxa do banco","Anuidade de cartão":"anuidade","Imposto de Renda":"imposto de renda","Impostos e taxas":"imposto|impostos|inss|das|mei|darf|simples nacional|contabilidade|contador|taxa","Seguro de vida":"seguro de vida","Previdência privada":"previdencia","Pensão alimentícia":"pensao",
   "Compras online":"shopee|mercado livre|amazon|shein|aliexpress|magalu|internet compra|temu","Presentes":"presente|presentes|lembrancinha","Doações e dízimo":"doacao|doei|dizimo|oferta|igreja|esmola","Loterias e apostas":"loteria|mega sena|mega-sena|aposta|bet|lotofacil|rifa","Cartório e documentos":"cartorio|documento|rg|cnh|passaporte"
 }};
+/* ---- fala do dia a dia: gírias, gagueira, correção e palavra errada ---- */
+const SOLTAS=new Set("ne hum hmm ahn ahm eh uai mano vei cara nossa poxa sabe tipo caraca putz".split(" "));
+const GIRIA=[[/^dez(ao|inho|in)$/,"dez"],[/^vint(ao|inho|in)$/,"vinte"],[/^trint(ao|inha)$/,"trinta"],[/^quarent(ao|inha)$/,"quarenta"],[/^(cinquent(ao|inha)|[cs]in[cq]oenta|sinquenta)$/,"cinquenta"],[/^[cs]en(zao|zinho|zin|tao)$/,"cem"],[/^duzent(ao|o)$/,"duzentos"],[/^trezent(ao|o)$/,"trezentos"],[/^quatrocento$/,"quatrocentos"],[/^quinhent(ao|o)$/,"quinhentos"],[/^sei(s|c|ss)ento?s?$/,"seiscentos"],[/^treis$/,"três"],[/^tava$/,"estava"]];
+const VERBOS="gastei paguei comprei recebi ganhei vendi transferi abasteci almocei jantei emprestei depositei guardei".split(" ");
+function lev(a,b,mx){ if(Math.abs(a.length-b.length)>mx) return 9; let p=Array.from({length:b.length+1},(_,i)=>i); for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[b.length]; }
+const som = w => deac(w).replace(/ph/g,"f").replace(/^h/,"").replace(/ch|sh/g,"x").replace(/[ck](?=[ei])/g,"s").replace(/qu(?=[ei])/g,"k").replace(/c/g,"k").replace(/z/g,"s").replace(/g(?=[ei])/g,"j").replace(/y/g,"i").replace(/w/g,"v").replace(/m(?=[^aeiou])/g,"n").replace(/(.)\1+/g,"$1").replace(/u$/,"o").replace(/i$/,"e");
+function arrumaFala(s){
+  let tk=s.split(" ").filter(w=>w && !SOLTAS.has(deac(w).replace(/[^a-z]/g,"")) && !/^(é+|hã+|ã+|ó)[,.]*$/i.test(w));
+  tk=tk.map(w=>{ const m=w.match(/^(.*?)([,.;!?]*)$/), d=deac(m[1]); for(const [r,t] of GIRIA) if(r.test(d)) return t+m[2]; return w; });
+  tk=tk.filter((w,i)=>{ const a=deac(w).replace(/[^a-z]/g,""), b=deac(tk[i+1]||""); return !(a.length>=3 && b.length>a.length+1 && b.startsWith(a) && !/^(com|por|sem|uma|que|pra|pro|cem|sei|mil|meu|sou|bar|sal|pao|cha)$/.test(a) && !(a in NUMW)); }); // "mer mercado"
+  s=tk.join(" ").replace(/\b(?:um|uma|1)\s+(?:bar[aã]o|mil[aã]o)(?=\s|$)/gi,"mil").replace(/\b(dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|\d+)\s+(?:bar(?:[aã]o|[oõ]es))(?=\s|$)/gi,"$1 mil").replace(/\buma on[cç]a(?=\s|$)/gi,"cinquenta reais").replace(/\b(\d+)\s?k\b/gi,"$1 mil");
+  for(let i=0;i<2;i++) s=s.replace(/(^|\s)(\S+(?:\s\S+){0,2}?)[,.]*\s+\2(?=[\s,.]|$)/gi,"$1$2"); // "no no", "vinte e vinte e"
+  if(!V_IN.test(deac(s))&&!V_OUT.test(deac(s))&&!V_TR.test(deac(s))){ let ok=false; s=s.split(" ").map(w=>{ const d=deac(w).replace(/[^a-z]/g,""); if(ok||d.length<5) return w; const v=VERBOS.find(x=>x[0]===d[0]&&lev(d,x,1)<=1); if(v){ ok=true; return v; } return w; }).join(" "); }
+  return s;
+}
+function arrumaValor(s){ // já com números
+  s=s.replace(/(\d)\s+(?:mangos?|pratas?|dilmas?|temers?|mirr?[eé]is|merr[eé]is|cruzeiros?|paus?|contos?|pilas?|realzinhos?)(?=[\s,.]|$)/gi,"$1 reais").replace(/(\d+)\s+rea(?:is|l)\s+e\s+mei[oa](?=[\s,.]|$)/gi,"$1,50 reais");
+  return s.replace(/(?:r\$\s*)?\d[\d.,]*(?:\s+rea(?:is|l))?[\s,]+(?:n[aã]o|quer dizer|ali[aá]s|ou melhor|digo|pera[ií]?|errei|na verdade)(?:[\s,]+(?:foi|foram|na verdade|quer dizer|s[aã]o))*[\s,]+(?=(?:r\$\s*)?\d)/gi,""); // "50, não, 60"
+}
+const GIRIAS={out:{"Lanche e fast food":"rango|podrao|dogao|cachorro quente|x tudo|larica|lanchinho|lanchao|salgado|salgadinho|coxinha|pastel|burguer","Bar e bebidas":"breja|cerva|goro|birita|cachaca|pinga|boteco|buteco|litrao|chopp|gelada|role","Supermercado":"mercadinho|mercadin|mistura|vendinha|mercearia|atacadao|compra do mes","Transporte público":"busao|bumba","Uber, 99 e táxi":"mototaxi|moto taxi|corrida","Combustível":"gasosa|gasola|enchi o tanque|tanque","Farmácia e remédios":"remedinho|drogaria|dipirona","Faculdade":"facul","Salão e barbearia":"corte|cortei|barba|cabelin","Manutenção do veículo":"mecanico|borracheiro|pneu|troca de oleo|oficina","Telefone e celular":"recarga|chip","Presentes":"presentinho"},in:{"Freelance e bicos":"trampo|bicos|freelas|biscate|servicinho|um corre","Salário":"salarinho|meu pagamento"}};
+for(const t in GIRIAS) for(const c in GIRIAS[t]) KW[t][c]=(KW[t][c]?KW[t][c]+"|":"")+GIRIAS[t][c];
+let VOCAB=null;
+function catParecida(t,n,cats){ // última tentativa: palavra escrita ou ouvida errado
+  if(!VOCAB){ VOCAB={}; for(const y of ["in","out"]) VOCAB[y]=KWL[y].filter(([k])=>/^[a-z]{4,}$/.test(k)).map(([k,c])=>[som(k),c]); }
+  let best=null,bd=9; for(const w of n.split(/[^a-z]+/)){ if(w.length<4||STOPW.has(w)||VERBOS.includes(w)) continue; const s=som(w), mx=w.length>=10?2:w.length>=6?1:0; for(const [k,c] of VOCAB[t]) if(cats.includes(c)){ const d=s===k?0:mx&&k.length>=5?lev(s,k,mx):9; if(d<=mx&&d<bd){ bd=d; best=c; } } }
+  return best;
+}
 const KWL = {}; for(const t of ["in","out"]) KWL[t] = Object.entries(KW[t]).flatMap(([c,s])=>s.split("|").map(k=>[k,c])).sort((a,b)=>b[0].length-a[0].length);
 const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const hasW = (n,k) => new RegExp("(^|[^a-z0-9])"+rxEsc(k)+"(?![a-z0-9])").test(n);
@@ -1864,7 +1892,7 @@ function guessCat(t, n, obs){
   const sc={}; let tot=0; const ws=new Set(sigWords(obs)); // aprende com o que já foi anotado
   if(ws.size) for(const x of S.tx) if(x.t===t && x.o && x.c) for(const w of sigWords(x.o)) if(ws.has(w)){ sc[x.c]=(sc[x.c]||0)+1; tot++; break; }
   const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0]; if(best && best[1]/tot>=.6 && cats.includes(best[0])) return best[0];
-  return null;
+  return catParecida(t,n,cats);
 }
 const AMT = /(r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d])(\s*(?:reais|real|conto|contos|pila|pilas|pau)\b)?(?:(\s+e)?\s+(\d{1,2})\s*(?:centavos?)\b)?/g;
 function findAmts(n){
@@ -1896,7 +1924,7 @@ function pickDate(o){
 function pickTime(o){ let m=o.cut(/\b(?:as\s+|a\s+)?([01]?\d|2[0-3])(?::([0-5]\d)|h([0-5]\d)?)\b/) || o.cut(/\bas\s+([01]?\d|2[0-3])(?:\s+horas?)?(?:\s+e\s+([0-5]?\d))?(?:\s+da\s+(?:manha|tarde|noite))?(?=\s|$)(?!\s*(?:reais|real))/);
   if(!m) return null; let h=+m[1]; if(h<12 && /da (tarde|noite)/.test(m[0])) h+=12; return pad(h)+":"+pad(+(m[2]||m[3]||0)); }
 function matchAcc(n){ const l=S.accounts.filter(a=>hasW(n,norm(a.n)) || (a.bank && a.tipo!=="invest" && hasW(n,norm(a.bank)))); return l.sort((a,b)=>(hasW(n,norm(b.n))?b.n.length:0)-(hasW(n,norm(a.n))?a.n.length:0)); }
-const FILL = /\b(r\$|reais|real|eu|hoje|gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|vendi|vendemos|transferi|passei|tomei|almocei|jantei|lanchei|comi|bebi|recebi|recebemos|ganhei|entrou|entrada|caiu|saiu|saida|despesa|torrei|dei|doei|mandei|enviei|abasteci|abastecer|custou|deixei|fiz|perdi|anota|anote|anotar|lanca|lance|lancar|registra|registre|coloca|coloque|adiciona|bota|foi|foram|deu|por favor|valor|vou|tive|acabei de|uma compra|um gasto|vence|vencimento|me|também|tambem|mais|depois|entao|ai|total|to|ta)\b/g;
+const FILL = /\b(r\$|reais|real|eu|hoje|gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|vendi|vendemos|transferi|passei|tomei|almocei|jantei|lanchei|comi|bebi|recebi|recebemos|ganhei|entrou|entrada|caiu|saiu|saida|despesa|torrei|desembolsei|larguei|meti|botei|rachei|peguei|pedi|morri|fui|pingou|pintou|descolei|embolsei|dei|doei|mandei|enviei|abasteci|abastecer|custou|deixei|fiz|perdi|anota|anote|anotar|lanca|lance|lancar|registra|registre|coloca|coloque|adiciona|bota|foi|foram|deu|por favor|valor|vou|tive|acabei de|uma compra|um gasto|vence|vencimento|me|também|tambem|mais|depois|entao|ai|total|to|ta)\b/g;
 function placeOf(o){
   let n=o.n, r=o.raw, m; const re=new RegExp(FILL.source,"g");
   while((m=re.exec(n))) r=r.slice(0,m.index)+" ".repeat(m[0].length)+r.slice(m.index+m[0].length);
@@ -1931,6 +1959,7 @@ function understand(seg, inh){
   // quem recebe ou paga
   const vin=V_IN.exec(full), vout=V_OUT.exec(full); r.verb=!!(vin||vout);
   r.t = vin&&vout ? (vin.index<=vout.index||/\bme /.test(vin[0])?"in":"out") : vin?"in":vout?"out":inh.t||null;
+  if(vout && !vin && vout[0]==="fiz" && ["Freelance e bicos","Cachê e apresentações","Serviços prestados"].includes(guessCat("in",full,""))) r.t="in";
   // forma e conta
   const cd=S.cards.find(c=>hasW(full,norm(c.n)) || (bankOf(c.n)&&hasW(full,norm(bankOf(c.n)))));
   if(o.cut(/\b(?:n?o\s+|com\s+|em\s+)?(?:cartao\s+(?:de\s+)?)?debito\b/)) r.f="Débito";
@@ -1979,7 +2008,7 @@ function greet(n){ say(/obrigad|valeu/.test(n) ? "Por nada! Estou aqui quando pr
 function handleSay(raw){
   let txt=raw.trim(); if(!txt) return;
   HOME.feed.push({k:"me",txt}); if(HOME.feed.length>24) HOME.feed=HOME.feed.slice(-24);
-  txt=wordsToNum(txt.replace(/\s+/g," ")); let n=deac(txt);
+  txt=arrumaValor(wordsToNum(arrumaFala(txt.replace(/\s+/g," ")))); let n=deac(txt);
   if(HOME.pendR){ const q=HOME.pendR; HOME.pendR=null; const o=cutter(" "+txt+" "), a=findAmts(o.n); if(a.length===1){ o.blank(a[0].i,a[0].e); if(!placeOf(o)){ q.v=a[0].v; return putItem(q); } } }
   if(HOME.pend){ const p=HOME.pend; HOME.pend=null; const o=cutter(" "+txt+" "), a=findAmts(o.n); if(a.length===1){ o.blank(a[0].i,a[0].e); if(!placeOf(o)){ txt=p+" "+a[0].v.toFixed(2).replace(".",",")+" reais"; n=deac(txt); } } }
   if(/^(desfaz|desfazer|desfaca|apaga|apagar|cancela|cancelar)\b/.test(n) && !/\d/.test(n)) return undoLast();
@@ -2057,30 +2086,69 @@ function viewHome(){
   return '<section class="view home">'+
     '<div class="hello"><span class="orb" aria-hidden="true"><i></i><i></i><i></i></span><h1>'+esc(HOME.frase)+'</h1></div>'+
     '<form class="ask'+(HOME.on?" on":"")+'" id="askform" autocomplete="off"><textarea id="ask-t" rows="2" aria-label="Escreva o que gastou ou recebeu" placeholder="Fale ou escreva aqui…">'+esc(HOME.text)+'</textarea>'+
-      '<div class="askrow"><button type="button" class="mic" data-mic="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span id="mic-l">'+(HOME.on?"Ouvindo… toque para parar":"Toque e fale")+'</span></button><button type="submit" class="send">Enviar</button></div></form>'+
+      '<div class="askrow"><button type="button" class="mic" data-mic="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span id="mic-l">'+micLabel()+'</span></button><button type="submit" class="send">Enviar</button></div></form>'+
     (groups.length ? '<div class="feed" aria-live="polite">'+groups[groups.length-1].join("")+'</div>' : '')+
-    sugHTML()+
+    instCard()+sugHTML()+
     (groups.length>1 ? '<div class="feed">'+groups.slice(0,-1).reverse().map(g=>g.join("")).join("")+'</div>' : '')+
   '</section>';
 }
 function sendHome(txt){ HOME.text=""; handleSay(txt); if(UI.tab==="home") keep(render); }
+/* ---- microfone: espera a pessoa terminar de falar ---- */
 const SR = window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
-function micUI(){ const f=$("#askform"); if(!f) return; f.classList.toggle("on",HOME.on); $("#mic-l").textContent=HOME.on?"Ouvindo… toque para parar":"Toque e fale"; }
+const ESPERA=3500, SEMFALA=9000; // 3,5 s de silêncio para anotar; 9 s se não falar nada
+const MIC={base:"",cur:"",ult:0,ouviu:false,fim:false,bad:null,tick:0};
+const ANDROID=/android/i.test(navigator.userAgent), IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const junta=(a,b)=>{ a=a.trim(); b=b.trim(); if(!a||!b) return a||b; const x=deac(a), y=deac(b); return y.startsWith(x) ? b : x.endsWith(y)&&y.length>3 ? a : a+" "+b; };
+const micTxt=()=>junta(MIC.base,MIC.cur);
+function micLabel(){ if(!HOME.on) return "Toque e fale"; if(!micTxt()) return "Pode falar…"; const f=ESPERA-(Date.now()-MIC.ult); return f<ESPERA-900 ? "Anoto em "+Math.max(1,Math.ceil(f/1000))+"… ou continue" : "Ouvindo… sem pressa"; }
+function micUI(){ const f=$("#askform"); if(!f) return; f.classList.toggle("on",HOME.on); const l=$("#mic-l"), m=micLabel(); if(l && l.textContent!==m) l.textContent=m; }
 function micMsg(m){ say(m); if(UI.tab==="home") keep(render); }
-function toggleMic(){
-  if(HOME.on){ try{ rec.stop(); }catch(_){} return; }
-  if(!SR){ micMsg("Este navegador não tem gravação de voz. Abra no <b>Google Chrome</b>, ou toque no campo e use o microfone do teclado do celular."); const t=$("#ask-t"); if(t) t.focus(); return; }
-  let fin="", bad=null; rec=new SR(); rec.lang="pt-BR"; rec.interimResults=true; rec.continuous=false; rec.maxAlternatives=1;
-  rec.onresult=e=>{ let s=""; for(let i=0;i<e.results.length;i++){ const p=e.results[i][0].transcript.trim(); s = s && deac(p).startsWith(deac(s)) ? p : (s+" "+p).trim(); } fin=s; HOME.text=s; const t=$("#ask-t"); if(t) t.value=s; };
-  rec.onerror=e=>{ bad=e.error; };
-  rec.onend=()=>{ HOME.on=false; micUI();
-    if(fin.trim()) return sendHome(fin);
-    if(bad==="not-allowed"||bad==="service-not-allowed") micMsg("O microfone está bloqueado aqui. Libere o microfone nas permissões do navegador, ou escreva no campo acima.");
-    else if(bad==="audio-capture") micMsg("Não encontrei um microfone neste aparelho. Pode escrever no campo acima.");
-    else if(bad==="network") micMsg("A gravação de voz precisa de internet. Pode escrever no campo acima.");
-    else if(bad!=="aborted") micMsg("Não ouvi nada. Toque no botão e fale de novo."); };
-  try{ rec.start(); HOME.on=true; HOME.text=""; const t=$("#ask-t"); if(t) t.value=""; micUI(); }catch(_){ micMsg("Não consegui ligar o microfone. Pode escrever no campo acima."); }
+function micFim(){ // terminou de verdade
+  if(!HOME.on) return; HOME.on=false; clearInterval(MIC.tick); const r=rec; rec=null; if(r){ r.onresult=r.onend=r.onerror=r.onspeechstart=null; try{ r.abort(); }catch(_){} }
+  micUI(); const s=micTxt(), bad=MIC.bad; if(s) return sendHome(s);
+  if(bad==="not-allowed"||bad==="service-not-allowed") micMsg("O microfone está bloqueado aqui. Libere o microfone nas permissões do aplicativo ou do navegador. Também dá para escrever no campo acima.");
+  else if(bad==="audio-capture") micMsg("Não encontrei um microfone neste aparelho. Pode escrever no campo acima.");
+  else if(bad==="network") micMsg("A gravação de voz precisa de internet. Pode escrever no campo acima.");
+  else if(IOS) micMsg("Não ouvi nada. No iPhone, o app instalado às vezes não escuta. Toque no campo acima e use o <b>microfone do teclado</b>, que funciona igual.");
+  else micMsg("Não ouvi nada. Toque no botão e fale de novo.");
 }
+function micOuve(){ // o navegador corta sozinho nas pausas; aqui ele volta a ouvir sem perder o que já foi dito
+  const r=rec=new SR(); r.lang="pt-BR"; r.interimResults=true; r.continuous=!ANDROID; r.maxAlternatives=1; const t0=Date.now();
+  r.onresult=e=>{ let s=""; for(let i=0;i<e.results.length;i++){ const p=e.results[i][0].transcript.trim(); s = s && deac(p).startsWith(deac(s)) ? p : (s+" "+p).trim(); }
+    if(s!==MIC.cur){ MIC.cur=s; MIC.ult=Date.now(); } HOME.text=micTxt(); const t=$("#ask-t"); if(t) t.value=HOME.text; micUI(); };
+  r.onspeechstart=()=>{ MIC.ult=Date.now(); };
+  r.onerror=e=>{ if(e.error!=="no-speech"&&e.error!=="aborted") MIC.bad=e.error; };
+  r.onend=()=>{ if(!HOME.on||rec!==r) return; MIC.base=micTxt(); MIC.cur="";
+    if(MIC.fim||MIC.bad) return micFim();
+    setTimeout(()=>{ if(HOME.on&&rec===r&&!MIC.fim) try{ micOuve(); }catch(_){ micFim(); } }, Date.now()-t0<400?300:0); };
+  r.start();
+}
+function micPara(){ // ainda espera a última palavra chegar
+  if(MIC.fim) return; MIC.fim=true; try{ rec.stop(); }catch(_){} setTimeout(()=>{ if(MIC.fim) micFim(); },900);
+}
+function toggleMic(){
+  if(HOME.on) return micPara();
+  if(!SR){ micMsg("Este navegador não tem gravação de voz. Abra no <b>Google Chrome</b>, ou toque no campo e use o microfone do teclado do celular."); const t=$("#ask-t"); if(t) t.focus(); return; }
+  Object.assign(MIC,{base:"",cur:"",ult:Date.now(),fim:false,bad:null}); HOME.text=""; const t=$("#ask-t"); if(t) t.value="";
+  try{ HOME.on=true; micOuve(); }catch(_){ HOME.on=false; rec=null; return micMsg("Não consegui ligar o microfone. Pode escrever no campo acima."); }
+  clearInterval(MIC.tick); MIC.tick=setInterval(()=>{ if(!HOME.on) return clearInterval(MIC.tick); if(Date.now()-MIC.ult>(micTxt()?ESPERA:SEMFALA)) micPara(); micUI(); },200);
+  micUI();
+}
+document.addEventListener("visibilitychange",()=>{ if(document.hidden&&HOME.on) micPara(); });
+/* ---- instalar na tela inicial ---- */
+const INST={ev:null,open:false}; const instalado=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); INST.ev=e; if(!typing()&&!HOME.on) keep(render); });
+window.addEventListener("appinstalled",()=>{ INST.ev=null; toast("Pronto! O My Finance está na sua tela inicial."); if(!typing()) keep(render); });
+const instNao=()=>{ try{ return Date.now()-(+localStorage.getItem("mf.inst")||0)<7*864e5; }catch(_){ return false; } };
+function instCard(fixo){
+  if(instalado()) return ""; if(!fixo && (instNao() || !(INST.ev||IOS||ANDROID))) return "";
+  const passos = IOS ? ["Abra este site no <b>Safari</b>","Toque em <b>Compartilhar</b> (o quadrado com a seta para cima)","Toque em <b>Adicionar à Tela de Início</b>"] : ANDROID ? ["Abra este site no <b>Google Chrome</b>","Toque nos <b>três pontinhos</b>, no canto de cima","Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>"] : ["No computador, abra no <b>Chrome</b> ou <b>Edge</b>","Clique no ícone de <b>instalar</b>, no fim da barra de endereço"];
+  return '<div class="card set inst"><div class="label">Instalar o app</div><p class="hint0">Deixe o My Finance na tela inicial, como qualquer aplicativo.</p>'+
+    (INST.open&&!INST.ev ? '<ol class="passos">'+passos.map(p=>'<li>'+p+'</li>').join("")+'</ol>' : '<div class="btnrow"><button type="button" class="btn" data-inst="1">'+(INST.ev?"Instalar agora":"Ver como instalar")+'</button>'+(fixo?'':'<button type="button" class="btn ghost" data-instnao="1">Agora não</button>')+'</div>')+'</div>';
+}
+document.addEventListener("click", async e=>{ const t=e.target.closest("button"); if(!t) return;
+  if(t.dataset.instnao){ try{ localStorage.setItem("mf.inst",Date.now()); }catch(_){} return keep(render); }
+  if(t.dataset.inst){ if(INST.ev){ const ev=INST.ev; INST.ev=null; ev.prompt(); try{ await ev.userChoice; }catch(_){} } else INST.open=true; keep(render); } });
 document.addEventListener("click", e=>{
   const t=e.target.closest("button"); if(!t) return; const ds=t.dataset;
   if(ds.mic) return toggleMic();
@@ -2156,7 +2224,7 @@ function viewLogin(){
     (L.err?'<p class="err" role="alert">'+esc(L.err)+'</p>':'')+(L.ok?'<p class="okmsg" role="status">'+esc(L.ok)+'</p>':'')+
     '<button class="btn save in" type="submit"'+(L.busy?" disabled":"")+'>'+(L.busy?"Aguarde…":cr?"Criar conta":es?"Enviar link":"Entrar")+'</button>'+
     '<div class="lglinks">'+(L.mode==="entrar"?'<button type="button" class="addlink" data-lgmode="criar">Criar conta nova</button><button type="button" class="addlink" data-lgmode="esqueci">Esqueci a senha</button>':'<button type="button" class="addlink" data-lgmode="entrar">Já tenho conta</button>')+'</div>'+
-  '</form></section>';
+  '</form>'+instCard()+'</section>';
 }
 function viewEspera(){ return '<section class="view login"><div class="hello"><span class="orb" aria-hidden="true"><i></i><i></i><i></i></span><h1>'+(UI.fail?"Não consegui abrir seus dados":UI.slow?"Está demorando":"Carregando…")+'</h1>'+(UI.fail||UI.slow?'<p class="hint0" style="font-size:16px">Confira a internet e tente de novo.</p><button class="btn" data-recarrega="1">Tentar de novo</button><button class="addlink" data-sair="1">Sair da conta</button>':'')+'</div></section>'; }
 const AUTHERR={"auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.","auth/invalid-email":"Esse e-mail não parece certo. Confira e tente de novo.","auth/missing-email":"Escreva seu e-mail.","auth/missing-password":"Escreva sua senha.","auth/email-already-in-use":"Esse e-mail já tem conta. Toque em Já tenho conta.","auth/weak-password":"A senha precisa ter pelo menos 6 letras ou números.","auth/password-does-not-meet-requirements":"Senha fraca. Use uma mais longa, com letras e números.","auth/too-many-requests":"Muitas tentativas. Espere alguns minutos.","auth/network-request-failed":"Sem internet. Conecte e tente de novo.","auth/popup-blocked":"O navegador bloqueou a janela do Google. Libere a janela ou entre com e-mail e senha.","auth/unauthorized-domain":"Este endereço ainda não foi liberado no Firebase.","auth/requires-recent-login":"Por segurança, saia, entre de novo e repita."};
@@ -2198,7 +2266,7 @@ const PSEC=[["contas","conta","Contas",["Contas da família"],()=>cashAccs().len
   ["familia","fam","Família",["Família"],()=>{const n=peopleList().length;return n>1?n+" pessoas":"Só você";}],
   ["tela","tela","Tema e investimentos",["Tema","Investimentos"],()=>(S.theme==="dark"?"Escuro":"Claro")+(S.invOn?" · investimentos ligados":"")],
   ["dados","dados","Backup e ano novo",["Cópia de segurança","Começar ano novo","Lixeira","dz"],()=>"Guardar, virar o ano e recuperar"],
-  ["conta","eu","Minha conta",["Minha conta","Cadastro"],()=>(USER&&USER.email)||""]];
+  ["conta","eu","Minha conta e instalar",["Instalar o app","Minha conta","Cadastro"],()=>(USER&&USER.email)||""]];
 UI.psec=null; UI.open={};
 function arrumaTela(){
   // formulários de "adicionar" ficam recolhidos
@@ -2280,7 +2348,7 @@ document.addEventListener("click", async e=>{
   if(ds.dm){ UI.dashMonth = shiftMonth(UI.dashMonth||latestMonth(), +ds.dm); if(UI.dashMonth>UI.fim || UI.dashMonth<shiftMonth(UI.fim,-5)) UI.fim=null; UI.chartSel=null; keep(render); return; }
   if(ds.cm){ UI.chartSel = ds.cm; keep(render); return; }
   if(ds.showall){ if(ds.showall==="in") UI.dashShowAllIn=!UI.dashShowAllIn; else UI.dashShowAll=!UI.dashShowAll; keep(render); return; }
-  if(ds.themeSet){ S.theme = ds.themeSet; save(); render(); return; }
+  if(ds.themeSet){ S.theme = ds.themeSet; S.temaOk = true; save(); render(); return; }
   if(ds.goaledit){ GOALF.c = ds.goaledit; GOALF.v = fmtInput(S.budgets[ds.goaledit]); GOALF.edit = true; keep(render); const i=$("#goal-v"); if(i){ i.focus(); i.scrollIntoView({block:"center"}); } return; }
   if(ds.goaldel){ const k="goal"+ds.goaldel; if(confirmKey!==k){ confirmKey=k; keep(render); setTimeout(()=>{ if(confirmKey===k){ confirmKey=null; if(UI.tab==="perfil") keep(render); } },4000); return; } confirmKey=null; delete S.budgets[ds.goaldel]; delete S.bshow[ds.goaldel]; save(); keep(render); toast("Meta removida"); return; }
   if(ds.simavg){ S.sim.apo=""; save(); keep(render); return; }
@@ -2296,7 +2364,7 @@ document.addEventListener("click", async e=>{
     S.accounts = S.accounts.filter(a=>a.id!==ds.delacc); save(); keep(render); toast("Conta removida"); return; }
   if(ds.wipe){ if(($("#dz-in").value||"").trim().toUpperCase()!=="APAGAR") return;
     if(ds.wipe==="conta"){ t.disabled=true; try{ if(STOP){ STOP(); STOP=null; } await CLOUD.apagarConta(UID); location.reload(); }catch(er){ toast(AUTHERR[er.code]||"Não consegui excluir agora. Confira a internet."); setTimeout(()=>onUser(USER),2500); } return; }
-    const n=novaConta(); n.theme=S.theme; n.nome=S.nome; S=n; HOME.feed=[]; UI.dzOpen=false; save(); UI.listMonth=UI.dashMonth=UI.fim=null; render(); window.scrollTo(0,0); toast("Tudo apagado."); return; }
+    const n=novaConta(); n.theme=S.theme; n.temaOk=S.temaOk; n.nome=S.nome; S=n; HOME.feed=[]; UI.dzOpen=false; save(); UI.listMonth=UI.dashMonth=UI.fim=null; render(); window.scrollTo(0,0); toast("Tudo apagado."); return; }
   if(ds.del){
     if(delArm!==ds.del){ if(SHEET.kind==="tx") readForm("e",SHEET.d); delArm=ds.del; renderSheet(); return; }
     const x = S.tx.find(z=>z.id===SHEET.id);
