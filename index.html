@@ -635,7 +635,7 @@ h2{font-size:21px}.sec-h small,.hint0,.helper,.lastl{font-size:15px;line-height:
 <script>
 (function(){
 "use strict";
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -774,7 +774,7 @@ function toast(msg){ const r = $("#toastRoot"); if(!r) return; r.innerHTML = '<d
 const isInvId = id => { const a = S.accounts.find(z=>z.id===id); return !!a && a.tipo==="invest"; };
 const isInvTx = x => !!((x.a && isInvId(x.a)) || (x.a2 && isInvId(x.a2)));
 const isFlow = x => (x.t==="in" || x.t==="out") && !(x.a && isInvId(x.a));
-function latestMonth(){ const t = today(); let m = null; for(const x of S.tx) if(isFlow(x) && x.d<=t && (!m || x.d>m)) m = x.d; return m ? ym(m) : ym(t); }
+function latestMonth(){ const t = today(); let m = null; for(const x of S.tx) if(isFlow(x) && !x.arq && x.d<=t && (!m || x.d>m)) m = x.d; return m ? ym(m) : ym(t); }
 function txOfMonth(k){ return S.tx.filter(x=>isFlow(x) && ym(x.d)===k); }
 function sums(list){ let i=0,o=0; for(const x of list){ if(x.t==="in") i+=x.v; else if(x.t==="out") o+=x.v; } return {i,o,s:i-o}; }
 const accById = id => S.accounts.find(a=>a.id===id);
@@ -786,7 +786,7 @@ function accBalance(a, upto){
   upto = upto || today();
   let b = (a.iniData<=upto) ? (a.ini||0) : 0;
   for(const x of S.tx){
-    if(x.d>upto) continue;
+    if(x.arq || x.d>upto) continue;
     if(x.t==="in" && x.a===a.id) b += x.v;
     else if(x.t==="out" && x.a===a.id) b -= x.v;
     else if(x.t==="pf" && x.a===a.id) b -= x.v;
@@ -1600,7 +1600,7 @@ function viewPerfil(){
       '<div class="btnrow"><button class="btn small ghost" id="bk-restore">Restaurar backup colado</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Abrir arquivo .json<input id="bk-file" type="file" accept=".json,application/json,text/plain" hidden></label></div>'+
     '</div>'+
     '<div class="card set"><div class="label">Cadastro</div><p class="hint0">Nome e contas do primeiro acesso.</p><button class="btn small ghost" data-onb="1">Abrir cadastro inicial</button></div>'+
-    '<div class="card set"><div class="label">Começar do zero</div><p class="hint0">Para virar o ano com tudo limpo.'+(S.zerado?' Última vez: '+fmtDMY(S.zerado)+'.':'')+'</p><ul class="keepl"><li><b>Apaga:</b> os lançamentos até hoje e a lixeira.</li><li><b>Mantém:</b> contas com o saldo atual, cartões, categorias, metas, caixinhas e o que o app aprendeu.</li><li><b>Mantém:</b> faturas ainda não pagas e parcelas que vão vencer.</li></ul><button class="btn danger bigbtn" data-zerar="1">Começar do zero</button><p class="hint0">Um backup é baixado antes.</p></div>'+
+    '<div class="card set"><div class="label">Começar ano novo</div><p class="hint0">Para virar o ano com os números limpos, sem perder nada.'+(S.zerado?' Última vez: '+fmtDMY(S.zerado)+'.':'')+'</p><ul class="keepl"><li><b>Guarda:</b> tudo o que você já anotou vira histórico. Continua nos meses e nos gráficos.</li><li><b>Começa:</b> o saldo de hoje vira o saldo inicial das contas.</li><li><b>Continua:</b> faturas em aberto, parcelas, cartões, categorias e metas.</li><li><b>Limpa:</b> só a lixeira.</li></ul><button class="btn bigbtn" data-zerar="1">Começar ano novo</button><p class="hint0">Um backup é baixado antes.</p></div>'+
     '<details class="card danger-zone"'+(UI.dzOpen?" open":"")+' id="dz"><summary>Apagar dados</summary>'+
       '<p class="hint0">Isso não tem volta. Copie o backup antes. Para liberar os botões, digite <b>APAGAR</b> abaixo.</p>'+
       '<input id="dz-in" type="text" autocomplete="off" autocapitalize="characters" placeholder="Digite APAGAR" aria-label="Confirmação">'+
@@ -2161,19 +2161,13 @@ function viewLogin(){
 function viewEspera(){ return '<section class="view login"><div class="hello"><span class="orb" aria-hidden="true"><i></i><i></i><i></i></span><h1>'+(UI.fail?"Não consegui abrir seus dados":UI.slow?"Está demorando":"Carregando…")+'</h1>'+(UI.fail||UI.slow?'<p class="hint0" style="font-size:16px">Confira a internet e tente de novo.</p><button class="btn" data-recarrega="1">Tentar de novo</button><button class="addlink" data-sair="1">Sair da conta</button>':'')+'</div></section>'; }
 const AUTHERR={"auth/invalid-credential":"E-mail ou senha incorretos.","auth/wrong-password":"E-mail ou senha incorretos.","auth/user-not-found":"E-mail ou senha incorretos.","auth/invalid-email":"Esse e-mail não parece certo. Confira e tente de novo.","auth/missing-email":"Escreva seu e-mail.","auth/missing-password":"Escreva sua senha.","auth/email-already-in-use":"Esse e-mail já tem conta. Toque em Já tenho conta.","auth/weak-password":"A senha precisa ter pelo menos 6 letras ou números.","auth/password-does-not-meet-requirements":"Senha fraca. Use uma mais longa, com letras e números.","auth/too-many-requests":"Muitas tentativas. Espere alguns minutos.","auth/network-request-failed":"Sem internet. Conecte e tente de novo.","auth/popup-blocked":"O navegador bloqueou a janela do Google. Libere a janela ou entre com e-mail e senha.","auth/unauthorized-domain":"Este endereço ainda não foi liberado no Firebase.","auth/requires-recent-login":"Por segurança, saia, entre de novo e repita."};
 async function tenta(fn){ const L=LOGIN; L.busy=true; L.err=L.ok=""; render(); try{ await fn(); }catch(e){ if(!/popup-closed|cancelled-popup/.test(e.code||"")) L.err=AUTHERR[e.code]||"Não consegui entrar agora. Tente de novo."; } L.busy=false; if(!UID) render(); }
-/* ---- começar do zero ---- */
+/* ---- começar ano novo ---- */
 function baixar(nome, txt, tipo){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:tipo})); a.download=nome; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 const baixaBackup = () => baixar("myfinance-backup-"+today()+".json", JSON.stringify(S), "application/json");
-function zerar(){
-  const t=today(), abertas=new Set();
-  for(const cd of S.cards) for(const k of new Set(S.tx.filter(x=>x.t==="out"&&x.f==="Crédito"&&x.k===cd.n).map(x=>fatKey(cd,x.d)))) if(cardFatura(cd,k).rest>0) abertas.add(cd.n+"|"+k);
-  const fica=x=> x.t==="pf" ? abertas.has(x.k+"|"+x.fk)||x.d>t : x.t==="out"&&x.f==="Crédito"&&cardBy(x.k) ? abertas.has(x.k+"|"+fatKey(cardBy(x.k),x.d)) : x.d>t;
-  const cont={}; for(const x of S.tx) if((x.t==="in"||x.t==="out")&&x.o&&norm(x.o).trim()!=="todos"){ const w=deac(x.o).trim(), m=((cont[x.t]=cont[x.t]||{})[w]=cont[x.t][w]||{}); m[x.c]=(m[x.c]||0)+1; }
-  const jaSei=JSON.parse(JSON.stringify(S.learn||{in:{},out:{}}));
-  for(const ty in cont) for(const w in cont[ty]) learnCat(ty,w,Object.entries(cont[ty][w]).sort((a,b)=>b[1]-a[1])[0][0]);
-  if(S.learn) for(const ty of ["in","out"]) Object.assign(S.learn[ty],jaSei[ty]); // o que você ensinou vale mais
-  for(const a of S.accounts){ a.ini=accBalance(a,t); a.iniData=t; }
-  S.tx=S.tx.filter(fica).map(x=>x.t==="pf"&&x.d<=t?Object.assign({},x,{a:null}):x); S.trash=[]; S.last=null; S.zerado=t;
+function zerar(){ // vira o ano: o que passou vira histórico e o saldo de hoje vira o saldo inicial
+  const t=today(), sal=S.accounts.map(a=>accBalance(a,t));
+  S.accounts.forEach((a,i)=>{ a.ini=sal[i]; a.iniData=t; });
+  S.tx=S.tx.map(x=>x.d<=t&&!x.arq?Object.assign({},x,{arq:true}):x); S.trash=[]; S.zerado=t;
   HOME.feed=[]; UI.listMonth=UI.dashMonth=UI.fim=null; save();
 }
 document.addEventListener("click", async e=>{
@@ -2183,7 +2177,7 @@ document.addEventListener("click", async e=>{
   if(ds.recarrega) return location.reload();
   if(ds.sair){ t.disabled=true; let ok=false; try{ ok=await CLOUD.sair(); }catch(_){} if(ok) location.reload(); else { t.disabled=false; toast("Ainda há anotações sem enviar. Conecte à internet antes de sair."); } return; }
   if(ds.bkdown) return baixaBackup();
-  if(ds.zerar){ if(confirmKey!=="zerar"){ confirmKey="zerar"; t.textContent="Toque de novo para confirmar"; setTimeout(()=>{ if(confirmKey==="zerar"){ confirmKey=null; if(UI.tab==="perfil") keep(render); } },5000); return; } confirmKey=null; baixaBackup(); zerar(); UI.tab="home"; HOME.frase=""; render(); window.scrollTo(0,0); toast("Pronto! Começamos do zero. O backup foi baixado."); return; }
+  if(ds.zerar){ if(confirmKey!=="zerar"){ confirmKey="zerar"; t.textContent="Toque de novo para confirmar"; setTimeout(()=>{ if(confirmKey==="zerar"){ confirmKey=null; if(UI.tab==="perfil") keep(render); } },5000); return; } confirmKey=null; baixaBackup(); zerar(); UI.tab="home"; HOME.frase=""; render(); window.scrollTo(0,0); toast("Ano novo começado. O histórico está guardado e o backup foi baixado."); return; }
 });
 document.addEventListener("input", e=>{ if(e.target.id==="lg-e") LOGIN.e=e.target.value; if(e.target.id==="lg-p") LOGIN.p=e.target.value; });
 document.addEventListener("submit", e=>{ if(e.target.id!=="loginform") return; e.preventDefault(); const L=LOGIN, em=L.e.trim();
@@ -2203,7 +2197,7 @@ const PSEC=[["contas","conta","Contas",["Contas da família"],()=>cashAccs().len
   ["categorias","cat","Categorias",["Categorias de saída","Categorias de entrada"],()=>"Criar as suas"],
   ["familia","fam","Família",["Família"],()=>{const n=peopleList().length;return n>1?n+" pessoas":"Só você";}],
   ["tela","tela","Tema e investimentos",["Tema","Investimentos"],()=>(S.theme==="dark"?"Escuro":"Claro")+(S.invOn?" · investimentos ligados":"")],
-  ["dados","dados","Backup e começar do zero",["Cópia de segurança","Começar do zero","Lixeira","dz"],()=>"Guardar, limpar e recuperar"],
+  ["dados","dados","Backup e ano novo",["Cópia de segurança","Começar ano novo","Lixeira","dz"],()=>"Guardar, virar o ano e recuperar"],
   ["conta","eu","Minha conta",["Minha conta","Cadastro"],()=>(USER&&USER.email)||""]];
 UI.psec=null; UI.open={};
 function arrumaTela(){
