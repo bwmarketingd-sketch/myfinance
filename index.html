@@ -639,7 +639,7 @@ h2{font-size:21px}.sec-h small,.hint0,.helper,.lastl{font-size:15px;line-height:
 <script>
 (function(){
 "use strict";
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -1839,7 +1839,7 @@ function wordsToNum(s){ // "cento e vinte e cinco" -> "125"; "2 mil e 500" -> "2
   return milNum(out.join(""));
 }
 const V_IN = /\b(recebi|recebemos|receber|recebido|ganhei|ganhamos|entrou|entraram|entrada|caiu|cairam|vendi|vendemos|depositaram|depositou|rendeu|faturei|faturamos|pingou|pintou|descolei|embolsei|me (passou|passaram|pagou|pagaram|deu|deram|mandou|mandaram|transferiu|devolveu))\b/;
-const V_OUT = /\b(gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|compra|saiu|saida|despesa|torrei|dei|doei|mandei|enviei|abasteci|almocei|jantei|lanchei|comi|bebi|assinei|custou|deixei|fiz|perdi|emprestei|desembolsei|larguei|meti|rachei|peguei|tomei|morri|pedi|recarreguei|consertei)\b/;
+const V_OUT = /\b(gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|compra|saiu|saida|despesa|torrei|dei|doei|mandei|enviei|abasteci|almocei|jantei|lanchei|comi|bebi|assinei|custou|deixei|fiz|perdi|emprestei|desembolsei|larguei|meti|rachei|peguei|tomei|morri|pedi|recarreguei|consertei|troquei|trocamos|arrumei|lavei)\b/;
 const V_TR = /\b(transferi|transferir|passei|guardei|guardar|poupei|apliquei|investi|aportei|resgatei|saquei|depositei)\b/;
 const KW = { in:{
   "Salário":"salario|pagamento do mes|holerite|contracheque","Adiantamento (vale)":"adiantamento|vale","13º salário":"decimo terceiro|13o|13 salario|decimo","Férias":"ferias","Hora extra":"hora extra|horas extras","Comissão":"comissao","Bônus e PLR":"bonus|plr","Pró-labore":"pro labore|pro-labore","Freelance e bicos":"freela|freelance|bico|diaria","Serviços prestados":"cliente|servico|projeto|trafego|consultoria|marketing|mensalidade","Cachê e apresentações":"cache|show|apresentacao|banda|tocar|casamento",
@@ -1871,6 +1871,7 @@ function arrumaFala(s){
   return s;
 }
 function arrumaValor(s){ // já com números
+  s=s.replace(/(\d)\s+,\s?(\d{2})(?!\d)/g,"$1,$2").replace(/(\d),\s+(\d0)(?!\d)(?=\s|$)/g,"$1,$2");
   if(!findAmts(deac(s).replace(/\d{1,2}:\d{2}/g," ")).length) s=s.replace(/(^|\s)([aà]s\s+)?(\d{1,3}):(\d{2})(?!\d)(?!\s*(?:horas?|da (?:manh|tard|noit)))/gi,(m,a,h,x,y)=>h?m:a+x+","+y+" reais"); // "deu 8:45" é preço
   s=s.replace(/(\d)\s+(?:mangos?|pratas?|dilmas?|temers?|mirr?[eé]is|merr[eé]is|cruzeiros?|paus?|contos?|pilas?|realzinhos?)(?=[\s,.]|$)/gi,"$1 reais").replace(/(\d+)\s+rea(?:is|l)\s+e\s+mei[oa](?=[\s,.]|$)/gi,"$1,50 reais");
   return s.replace(/(?:r\$\s*)?\d[\d.,]*(?:\s+rea(?:is|l))?[\s,]+(?:n[aã]o|quer dizer|ali[aá]s|ou melhor|digo|pera[ií]?|errei|na verdade)(?:[\s,]+(?:foi|foram|na verdade|quer dizer|s[aã]o))*[\s,]+(?=(?:r\$\s*)?\d)/gi,""); // "50, não, 60"
@@ -1883,6 +1884,42 @@ function catParecida(t,n,cats){ // última tentativa: palavra escrita ou ouvida 
   let best=null,bd=9; for(const w of n.split(/[^a-z]+/)){ if(w.length<4||STOPW.has(w)||VERBOS.includes(w)) continue; const s=som(w), mx=w.length>=10?2:w.length>=6?1:0; for(const [k,c] of VOCAB[t]) if(cats.includes(c)){ const d=s===k?0:mx&&k.length>=5?lev(s,k,mx):9; if(d<=mx&&d<bd){ bd=d; best=c; } } }
   return best;
 }
+/* ---- itens do dia a dia: nome do produto -> categoria ---- */
+const ITENS={
+"Supermercado":"acucar|sal|oleo|oleo de soja|azeite|vinagre|macarrao|massa|molho|extrato de tomate|ketchup|maionese|mostarda|farinha|fuba|polvilho|amido|maizena|aveia|granola|cereal|sucrilhos|achocolatado|nescau|toddy|leite condensado|creme de leite|leite em po|manteiga|margarina|requeijao|queijo|mussarela|presunto|mortadela|salame|peito de peru|iogurte|danone|ovo|bandeja de ovo|cartela de ovo|po de cafe|cafe em po|biscoito|bolacha|chocolate|bombom|bala|chiclete|gelatina|miojo|sardinha|atum|milho|ervilha|azeitona|tempero|caldo knorr|pipoca|amendoim|castanha|mel|geleia|suco|agua mineral|agua de coco|galao de agua|garrafa de agua|papel higienico|papel toalha|guardanapo|papel aluminio|plastico filme|saco de lixo|fosforo|isqueiro|pilha|vela|pasta de dente|escova de dente|sabonete|desodorante|absorvente|cotonete|algodao|fio dental|cesta basica|rancho|compra da semana|bretas|villefort|supermercado bh|sendas|epa",
+"Feira e hortifruti":"repolho|alface|couve|couve flor|brocolis|rucula|agriao|espinafre|tomate|cebola|alho|batata|batata doce|mandioca|aipim|inhame|cenoura|beterraba|chuchu|abobrinha|abobora|quiabo|jilo|berinjela|pepino|pimentao|pimenta|vagem|cheiro verde|cebolinha|salsinha|coentro|banana|maca|laranja|limao|mamao|melancia|melao|abacaxi|abacate|manga|uva|morango|goiaba|pera|kiwi|maracuja|tangerina|mexerica|ameixa|pessego|coco|legume|hortalica|muda de planta|horta",
+"Açougue":"picanha|alcatra|contrafile|contra file|maminha|fraldinha|patinho|acem|musculo|costela|cupim|carne moida|bife|peito de frango|coxa de frango|sobrecoxa|asa de frango|carne de porco|lombo|pernil|bacon|toucinho|torresmo|calabresa|salsicha|figado|peixe|tilapia|bacalhau|camarao|peixaria|file",
+"Padaria":"pao de queijo|pao de sal|pao frances|pao de forma|bolo|rosca|broa|sonho|croissant|torta",
+"Lanche e fast food":"acai na tigela|misto quente|misto|sanduiche|batata frita|esfirra|esfiha|empada|kibe|quibe|enroladinho|crepe|tapioca|picole|milk shake|milkshake|casquinha|hot dog|bk|burger king|bobs|subway|habibs|espetinho|coca cola|coca-cola|coca|guarana|refri|energetico|red bull|monster",
+"Restaurante":"prato feito|pf|quentinha|marmitex|comida japonesa|sushi|feijoada|buffet|rodizio de pizza",
+"Bar e bebidas":"whisky|vodka|gin|rum|tequila|caipirinha|espumante|cervejada|latinha|engradado|narguile|cigarro|carvao|gelo|heineken|skol|brahma|corote",
+"Café e cafeteria":"cappuccino|capuccino|expresso|starbucks",
+"Farmácia e remédios":"pirona|de pirona|dipirona sodica|novalgina|paracetamol|tylenol|ibuprofeno|advil|alivium|aspirina|aas|dorflex|neosaldina|doril|buscopan|buscofem|torsilax|tandrilax|cataflam|diclofenaco|voltaren|nimesulida|cetoprofeno|naproxeno|omeprazol|pantoprazol|sal de fruta|eno|antiacido|luftal|simeticona|engov|epocler|estomazil|dramin|plasil|vonau|imosec|floratil|soro|soro fisiologico|loratadina|allegra|polaramine|antialergico|histamin|desloratadina|resfenol|benegrip|cimegripe|multigrip|antigripal|vick|xarope|pastilha|descongestionante|neosoro|sorine|amoxicilina|azitromicina|cefalexina|antibiotico|nebacetin|pomada|bepantol|hipoglos|merthiolate|losartana|enalapril|hidroclorotiazida|atenolol|sinvastatina|metformina|insulina|glifage|levotiroxina|puran|anticoncepcional|pilula|camisinha|preservativo|teste de gravidez|vitamina|vitamina c|vitamina d|polivitaminico|centrum|remedio|remedios|medicamento|medicamentos|comprimido|anti-inflamatorio|anti inflamatorio|colirio|curativo|band aid|band-aid|gaze|esparadrapo|alcool em gel|termometro|seringa|manteiga de cacau|protetor labial|drogasil|droga raia|pacheco|pague menos|farmacia popular",
+"Cosméticos e perfumaria":"condicionador|hidratante|protetor solar|batom|rimel|esmalte|base|creme de cabelo|gel de cabelo|avon|eudora|mary kay|locao",
+"Produtos de limpeza":"detergente|sabao|sabao em po|amaciante|agua sanitaria|qboa|desinfetante|alvejante|esponja|bombril|vassoura|rodo|pano de chao|balde|veja|inseticida|desengordurante|omo|ype|lustra movel",
+"Combustível":"gasolina|alcool do carro|etanol|diesel|gnv|abastecimento|abasteci",
+"Manutenção do veículo":"pneus|alinhamento|balanceamento|cambagem|bateria do carro|bateria da moto|oleo do carro|oleo da moto|oleo do motor|filtro de oleo|filtro de ar|pastilha de freio|freio|embreagem|amortecedor|suspensao|correia|vela do carro|vela da moto|radiador|farol|para brisa|parabrisa|palheta|retrovisor|escapamento|relacao da moto|corrente da moto|camara de ar|remendo|estepe|lataria|martelinho|revisao do carro|revisao da moto|conserto do carro|conserto da moto|autopecas|auto pecas|guincho|eletrica do carro",
+"Lavagem do carro":"lava jato|lava-jato|lavei o carro|lavagem|ducha no carro|lavar o carro",
+"Manutenção e reparos da casa":"lampada|torneira|chuveiro|resistencia|tomada|interruptor|fechadura|chave|chaveiro|encanador|eletricista|pedreiro|prego|parafuso|furadeira|martelo|ferramenta|fita isolante|extensao|cano|vazamento|dedetizacao|conserto",
+"Reforma e construção":"cimento|areia|brita|tijolo|bloco|telha|piso|ceramica|porcelanato|argamassa|rejunte|tinta|pincel|rolo de pintura|vergalhao|ferro|madeira|porta|janela|material de construcao|deposito|gesso|massa corrida",
+"Móveis e decoração":"sofa|cama|colchao|guarda roupa|armario|mesa|cadeira|estante|rack|tapete|cortina|almofada|quadro|espelho|travesseiro|lencol|edredom|cobertor|toalha|panela|prato|copo|talher|garrafa termica|vaso|planta|flores",
+"Eletrodomésticos e eletrônicos":"geladeira|fogao|microondas|micro-ondas|micro ondas|liquidificador|air fryer|airfryer|batedeira|sanduicheira|ferro de passar|maquina de lavar|ventilador|ar condicionado|aspirador|televisao|tv|celular|iphone|notebook|computador|monitor|teclado|mouse|fone|fone de ouvido|carregador|cabo usb|caixa de som|tablet|impressora|cartucho|pen drive|hd externo|ssd|roteador|camera|smartwatch|capinha|pelicula",
+"Roupas":"short|shorts|jaqueta|casaco|moletom|blusa de frio|saia|calcinha|sutia|pijama|terno|gravata|uniforme|biquini|sunga|regata|polo|jeans|legging|costureira",
+"Calçados":"sapatilha|chuteira|havaianas|rasteirinha|salto|sapatenis",
+"Acessórios e bijuterias":"oculos de sol|cinto|carteira nova|mochila|pulseira|anel|corrente|chapeu|joia",
+"Salão e barbearia":"corte de cabelo|sobrancelha|pedicure|escova progressiva|progressiva|tintura|depilacao|cilios",
+"Consultas médicas":"consulta|medico|medica|pediatra|ginecologista|cardiologista|dermatologista|ortopedista|fisioterapia|fisioterapeuta|nutricionista|psiquiatra",
+"Exames":"exame|exames|raio x|ultrassom|ressonancia|tomografia|laboratorio|exame de sangue",
+"Dentista":"dentista|aparelho|canal|obturacao|limpeza dos dentes|extracao",
+"Bebê (fraldas, enxoval)":"mamadeira|chupeta|lenco umedecido|papinha|leite ninho|formula infantil|carrinho de bebe|pomada de assadura",
+"Crianças (roupas, brinquedos)":"boneca|carrinho|bola|quebra cabeca|lego|roupa de crianca|pula pula",
+"Livros e material escolar":"caneta|lapis|borracha|xerox|impressao|encadernacao|apostila|estojo",
+"Ração e pet shop":"racao do gato|racao do cachorro|areia do gato|areia de gato|coleira|petisco|tosa|antipulga|vermifugo",
+"Academia":"crossfit|pilates|musculacao|natacao","Suplementos":"pre treino|albumina|bcaa|hipercalorico|barra de proteina",
+"Conta de luz":"conta de luz|conta de energia","Gás de cozinha":"botijao|botija|gas de cozinha|botijao de gas","Internet":"wi-fi|wifi|fibra","Telefone e celular":"vivo|claro|tim|plano do celular",
+"Uber, 99 e táxi":"uber|taxi|99|indrive|moto uber|passagem de onibus","Estacionamento":"zona azul|flanelinha|rotativo",
+"Loterias e apostas":"raspadinha|bolao|jogo do bicho|quina|tigrinho","Presentes":"buque|cesta de cafe da manha|embrulho"};
+for(const c in ITENS) if(c!=="Uber, 99 e táxi"||1) KW.out[c]=(KW.out[c]?KW.out[c]+"|":"")+ITENS[c].split("|").filter(k=>k!=="99"&&k!=="claro").join("|");
 const KWL = {}; for(const t of ["in","out"]) KWL[t] = Object.entries(KW[t]).flatMap(([c,s])=>s.split("|").map(k=>[k,c])).sort((a,b)=>b[0].length-a[0].length);
 const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const hasW = (n,k) => new RegExp("(^|[^a-z0-9])"+rxEsc(k)+"(?![a-z0-9])").test(n);
@@ -1893,7 +1930,7 @@ function guessCat(t, n, obs){
   const cats=S.cats[t], L=(S.learn&&S.learn[t])||{};
   const lk=Object.keys(L).filter(k=>hasW(n,k)&&cats.includes(L[k])).sort((a,b)=>b.length-a.length)[0]; if(lk) return L[lk];
   const own=cats.filter(c=>hasW(n,norm(c))).sort((a,b)=>b.length-a.length)[0]; if(own) return own;
-  for(const [k,c] of KWL[t]) if(cats.includes(c) && hasW(n,k)) return c;
+  for(const e of KWL[t]){ if(!cats.includes(e[1])) continue; if(!e[2]) e[2]=new RegExp("(^|[^a-z0-9])"+rxEsc(e[0])+(/[a-z]$/.test(e[0])&&e[0].length>3?"(?:s|es)?":"")+"(?![a-z0-9])"); if(e[2].test(n)) return e[1]; }
   const sc={}; let tot=0; const ws=new Set(sigWords(obs)); // aprende com o que já foi anotado
   if(ws.size) for(const x of S.tx) if(x.t===t && x.o && x.c) for(const w of sigWords(x.o)) if(ws.has(w)){ sc[x.c]=(sc[x.c]||0)+1; tot++; break; }
   const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0]; if(best && best[1]/tot>=.6 && cats.includes(best[0])) return best[0];
@@ -1929,7 +1966,7 @@ function pickDate(o){
 function pickTime(o){ let m=o.cut(/\b(?:as\s+|a\s+)?([01]?\d|2[0-3])(?::([0-5]\d)|h([0-5]\d)?)\b/) || o.cut(/\bas\s+([01]?\d|2[0-3])(?:\s+horas?)?(?:\s+e\s+([0-5]?\d))?(?:\s+da\s+(?:manha|tarde|noite))?(?=\s|$)(?!\s*(?:reais|real))/);
   if(!m) return null; let h=+m[1]; if(h<12 && /da (tarde|noite)/.test(m[0])) h+=12; return pad(h)+":"+pad(+(m[2]||m[3]||0)); }
 function matchAcc(n){ const l=S.accounts.filter(a=>hasW(n,norm(a.n)) || (a.bank && a.tipo!=="invest" && hasW(n,norm(a.bank)))); return l.sort((a,b)=>(hasW(n,norm(b.n))?b.n.length:0)-(hasW(n,norm(a.n))?a.n.length:0)); }
-const FILL = /\b(r\$|reais|real|eu|hoje|gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|vendi|vendemos|transferi|passei|tomei|almocei|jantei|lanchei|comi|bebi|recebi|recebemos|ganhei|entrou|entrada|caiu|saiu|saida|despesa|torrei|desembolsei|larguei|meti|botei|rachei|peguei|pedi|morri|fui|pingou|pintou|descolei|embolsei|dei|doei|mandei|enviei|abasteci|abastecer|custou|deixei|fiz|perdi|anota|anote|anotar|lanca|lance|lancar|registra|registre|coloca|coloque|adiciona|bota|foi|foram|deu|por favor|valor|vou|tive|acabei de|uma compra|um gasto|vence|vencimento|me|também|tambem|mais|depois|entao|ai|total|to|ta)\b/g;
+const FILL = /\b(r\$|reais|real|eu|hoje|gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|vendi|vendemos|transferi|passei|tomei|almocei|jantei|lanchei|comi|bebi|recebi|recebemos|ganhei|entrou|entrada|caiu|saiu|saida|despesa|torrei|desembolsei|larguei|meti|botei|rachei|peguei|pedi|morri|fui|pingou|pintou|descolei|embolsei|dei|doei|mandei|enviei|abasteci|abastecer|custou|deixei|fiz|perdi|anota|anote|anotar|lanca|lance|lancar|registra|registre|coloca|coloque|adiciona|bota|foi|foram|deu|por favor|valor|vou|tive|estive|cheguei|passei|dei um pulo|dei um pulinho|dei uma passada|ali|aqui|dai|troquei|trocamos|consertei|arrumei|coloquei|la|ja|so|tudo|lavei|acabei de|uma compra|um gasto|vence|vencimento|me|também|tambem|mais|depois|entao|ai|total|to|ta)\b/g;
 function placeOf(o){
   let n=o.n, r=o.raw, m; const re=new RegExp(FILL.source,"g");
   while((m=re.exec(n))) r=r.slice(0,m.index)+" ".repeat(m[0].length)+r.slice(m.index+m[0].length);
@@ -1939,6 +1976,34 @@ function placeOf(o){
   if(/^(?:de|do|da|no|na|em|com|por|pra|pro|para|a|o|e|um|uma)$/i.test(r)) r="";
   return r ? r[0].toUpperCase()+r.slice(1) : "";
 }
+/* ---- separa uma fala comprida em itens: cada compra com o seu preço ---- */
+const ACAO=/(^|[\s,.;])((?:(?:e|a[ií]|da[ií]|depois|tamb[eé]m|mais|ent[aã]o|eu|ainda|j[aá]|logo)[\s,]+)*)(comprei|compramos|paguei|pagamos|gastei|gastamos|troquei|trocamos|abasteci|recebi|recebemos|ganhei|vendi|almocei|jantei|lanchei|comi|bebi|tomei|peguei|pedi|coloquei|botei|arrumei|consertei|mandei|assinei|doei|emprestei|transferi|fui|passei|estive|tive|torrei|recarreguei|lavei|aluguei|renovei|fiz)(?=[\s,.]|$)/gi;
+const MEDIDA="kg|kgs|kilos?|quilos?|g|gramas?|ml|l|litros?|metros?|m|cm|unidades?|pacotes?|caixas?|garrafas?|latas?|sacos?|pares?|duzias?|fatias?|horas?|dias?|minutos?|vezes|x|parcelas?|pessoas|anos?|meses|km";
+const PREP="no|na|nos|nas|em|de|do|da|dos|das|com|e|pra|pro|para|por|pelo|pela|via|reais|real|r|centavos|mais|ontem|hoje|que|cada|foi|deu|a|o|ao";
+function semQtd(n){ // apaga quantidades ("5 kg", "2 manteigas") para não virarem preço
+  const lim=(m)=>" ".repeat(m.length); let t=n.replace(new RegExp("(^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:"+MEDIDA+")(?=[\\s,.;]|$)","g"),lim); if(!findAmts(t).length) t=n;
+  const u=t.replace(new RegExp("(r\\$\\s*)?(^|\\s)(\\d{1,2})\\s+(?!(?:"+PREP+")(?![a-z]))(?=[a-z]{2,})","g"),(m,r)=>r?m:lim(m)); return findAmts(u).length?u:t; }
+function precos(s){ const p=cutter(" "+s+" "); pickDate(p); pickTime(p); p.cut(/\b\d{1,2}\s*(?:x|vezes|parcelas)\b/); return findAmts(semQtd(p.n)); }
+function divide(txt){
+  const cs=[]; let m, p=0; ACAO.lastIndex=0;
+  while((m=ACAO.exec(txt))){ const i=m.index+m[1].length; if(i>p && txt.slice(p,i).trim()) { cs.push(txt.slice(p,i)); p=i; } ACAO.lastIndex=m.index+m[0].length; }
+  cs.push(txt.slice(p)); if(cs.length<2) return splitItems(txt);
+  const out=[]; let solto="";
+  for(const c of cs){ const tem=precos(c).length>0, so=/^\W*(?:e\s+|a[ií]\s+|eu\s+)*(?:paguei|pagamos|coloquei|passei)\s+(?:tudo\s+)?(?:n[oa]|com|em|via|por|pelo)\s/i.test(c);
+    if(tem){ out.push((solto+c).trim()); solto=""; } else if(so&&out.length&&!solto) out[out.length-1]+=" "+c.trim(); else solto+=c; }
+  if(solto.trim()){ if(out.length) out[out.length-1]+=" "+solto.trim(); else out.push(solto.trim()); }
+  const tudo=out.length>1&&txt.match(/\b(?:tudo|td)\s+(?:foi\s+)?((?:n[oa]|em|com|via)\s+(?:pix|cart[aã]o(?:\s+de\s+(?:cr[eé]dito|d[eé]bito))?|cr[eé]dito|d[eé]bito|dinheiro))/i);
+  return out.flatMap(c=>splitItems(c)).map(c=>tudo&&!c.includes(tudo[0])?c+" "+tudo[1]:c);
+}
+const LUGAR=[[/\b(?:super)?mercad\w*|\batacad\w*|\bmercearia\b|\bvendinha\b/,"Supermercado"],[/\b(?:farmacia|drogaria)\b/,"Farmácia e remédios"],[/\bpadaria\b/,"Padaria"],[/\b(?:feira|sacolao|hortifruti)\b/,"Feira e hortifruti"],[/\bacougue\b/,"Açougue"],[/\b(?:lanchonete|pastelaria|pizzaria)\b/,"Lanche e fast food"],[/\brestaurante\b/,"Restaurante"],[/\b(?:bar|boteco|buteco)\b/,"Bar e bebidas"],[/\bpet ?shop\b/,"Ração e pet shop"]];
+const lugarDe=n=>{ const l=LUGAR.find(([r])=>r.test(n)); return l?l[1]:null; };
+const DE_MERCADO=["Feira e hortifruti","Açougue","Padaria","Bar e bebidas","Lanche e fast food","Café e cafeteria"];
+function itemDe(o){ // "eu tive ali no mercado e comprei 5 kg de açaí" -> "Açaí 5 kg"
+  const rs=/\b(comprei|compramos|troquei|trocamos|peguei|pedi|tomei|comi|bebi|consertei|arrumei)\b/g; let m, i=-1; while((m=rs.exec(o.n))) i=m.index+m[0].length;
+  let r = i>0 ? placeOf({n:o.n.slice(i),raw:o.raw.slice(i)}) : ""; if(!r) r=placeOf(o);
+  const rp=r.match(/^(.*\S)\s+d[eao]\s+(\S+)$/i); if(rp&&deac(rp[1]).split(" ").includes(deac(rp[2]))) r=rp[1];
+  const q=r.match(new RegExp("^(\\d+(?:[.,]\\d+)?)\\s*("+MEDIDA+")\\s+d[eao]s?\\s+(.+)$","i")); if(q) r=q[3]+" "+q[1]+" "+q[2].toLowerCase();
+  return r ? r[0].toUpperCase()+r.slice(1) : ""; }
 function splitItems(txt){ // uma frase pode ter vários gastos
   const o=cutter(txt), am=()=>findAmts(o.n), probe=cutter(txt); pickDate(probe); pickTime(probe); probe.cut(/\b\d{1,2}\s*(?:x|vezes|parcelas)\b/);
   const all=findAmts(probe.n); if(all.length<2) return [txt];
@@ -1958,9 +2023,12 @@ function understand(seg, inh){
   let m; r.tipo="Único";
   if((m=o.cut(/\b(?:em\s+|de\s+)?(\d{1,2})\s*(?:x|vezes|parcelas)\b(\s+de\b)?/)) && +m[1]>=2 && +m[1]<=60){ r.tipo="Parcelado"; r.nparc=+m[1]; r.modo=m[2]?"parcela":"total"; }
   else if(o.cut(/\b(?:todo mes|todos os meses|por mes|mensalmente|recorrente)\b/)){ r.tipo="Recorrente"; r.nparc=12; r.modo="parcela"; }
-  const am=findAmts(o.n); let a=am.find(x=>x.s);
+  const lim=semQtd(o.n), am=findAmts(lim); let a=am.find(x=>x.s);
   if(!a && am.length){ a=am.find(x=>/\b(gastei|paguei|recebi|ganhei|por|deu|foi|custou|de|entrou|caiu|saiu|guardei|transferi|vendi)\s+$/.test(o.n.slice(0,x.i))) || am[am.length-1]; }
-  if(a){ r.v=a.v; o.blank(a.i,a.e); }
+  if(a){ r.v=a.v; const antes=o.n.slice(0,a.i), dep=o.n.slice(a.e);
+    if(/^\s*(?:reais\s+)?(?:cada|a unidade|por unidade)\b/.test(dep)){ const q=antes.match(/(?:^|\s)(\d{1,2})\s+(?!reais)[a-z]/); if(q&&+q[1]>1) r.v=Math.round(a.v*q[1]*100)/100; }
+    else if(/^\s*(?:reais\s+)?(?:o|por|cada)\s+(?:quilo|kilo|kg|litro|metro)\b/.test(dep)){ const q=antes.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|quilos?|l|litros?|metros?)\b/); if(q) r.v=Math.round(a.v*parseFloat(q[1].replace(",","."))*100)/100; }
+    o.blank(a.i,a.e); o.cut(/\b(?:cada\s+(?:uma?|quilo|kilo|kg|litro|metro)|cada|a unidade|por unidade|(?:o|por)\s+(?:quilo|kilo|kg|litro|metro)(?=\s*$))\b/); }
   // quem recebe ou paga
   const vin=V_IN.exec(full), vout=V_OUT.exec(full); r.verb=!!(vin||vout);
   r.t = vin&&vout ? (vin.index<=vout.index||/\bme /.test(vin[0])?"in":"out") : vin?"in":vout?"out":inh.t||null;
@@ -1979,11 +2047,13 @@ function understand(seg, inh){
   for(const nm of [cd&&cd.n, accs[0]&&accs[0].n, cd&&bankOf(cd.n), accs[0]&&accs[0].bank]) if(nm) o.cut(new RegExp("\\b(?:(?:n?a|n?o|da|do|pela|pelo)\\s+)?(?:(?:minha\\s+)?conta\\s+(?:do\\s+|da\\s+)?)?"+rxEsc(norm(nm))+"(?![a-z0-9])"));
   if(r.f==="Crédito") r.k=(cd||S.cards[0]||{}).n;
   if(r.f==="Dinheiro"){ const w=S.accounts.find(x=>x.tipo==="carteira"); if(w) r.a=w.id; }
-  r.o=placeOf(o);
+  r.o=itemDe(o);
   if(r.o.split(" ").length>6){ const lg=[...seg.matchAll(/\b((?:super)?mercado|padaria|farm[aá]cia|drogaria|posto|loja|restaurante|bar|lanchonete|a[cç]ougue|pizzaria|hospital|cl[ií]nica)\s+((?:d[aeo]s?\s+)?[A-ZÀ-Ú][\wÀ-ú]+)/gi)].filter(m=>/^(?:d[aeo]s?\s+)?[A-ZÀ-Ú]/.test(m[2])).sort((a,b)=>b[0].length-a[0].length)[0]; r.o=lg?lg[0][0].toUpperCase()+lg[0].slice(1):r.o.split(" ").slice(0,8).join(" "); }
   if(!r.t){ const ci=guessCat("in",full,r.o), co=guessCat("out",full,r.o); r.t = co||!ci ? "out" : "in"; }
   if(r.t==="in" && r.f==="Crédito"){ r.f=""; }
   r.c=guessCat(r.t,full,r.o);
+  if(r.t==="out"){ const l=lugarDe(full); if(l) inh.l=l; r.l=inh.l||null; const ok=c=>c&&S.cats.out.includes(c);
+    if(inh.l==="Supermercado"&&ok(inh.l)&&DE_MERCADO.includes(r.c)&&!(l&&l!=="Supermercado")) r.c=inh.l; else if(!r.c&&ok(inh.l)) r.c=inh.l; }
   if(r.c && r.t==="in" && (r.c==="Presente recebido"||r.c==="Venda de itens") ){ const alt=guessCat("in",full.replace(/ganhei|vendi/g," "),r.o); if(alt) r.c=alt; }
   if(!r.c && !r.o && r.v){ const c=((S.learn||{})[r.t]||{})["~"+r.f+"|"+r.v]; if(c && S.cats[r.t].includes(c)) r.c=c; }
   if(r.o && r.c && norm(r.o)===norm(r.c)) r.o="";
@@ -2034,7 +2104,7 @@ function handleSay(raw){
     // "transferi 100 para o João": é uma saída
   }
   if(!/\d/.test(n) && /^(oi|ola|e ai|opa|bom dia|boa tarde|boa noite|tudo bem|como vai|feliz|obrigad|valeu)/.test(n) && !V_IN.test(n) && !V_OUT.test(n)) return greet(n);
-  const inh={}; let segs=splitItems(txt), miss=0;
+  const inh={}; let segs=divide(txt), miss=0;
   for(const sg of segs){
     const r=understand(sg,inh); inh.t=r.t; inh.d=r.d;
     if(!r.v){
