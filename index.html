@@ -639,7 +639,7 @@ h2{font-size:21px}.sec-h small,.hint0,.helper,.lastl{font-size:15px;line-height:
 <script>
 (function(){
 "use strict";
-const VERSION = "2.5.0";
+const VERSION = "2.6.0";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -1597,7 +1597,7 @@ function viewPerfil(){
       '<p class="hint0">Seus dados já ficam na nuvem. O backup é uma cópia extra para você guardar.</p>'+
       '<div class="btnrow"><button class="btn small" data-bkdown="1">Baixar backup</button><button class="btn small ghost" id="bk-copy">Copiar backup</button><button class="btn small ghost" id="csv-copy">Copiar como planilha (CSV)</button></div>'+
       '<textarea class="box" id="bk-text" placeholder="Para restaurar, cole aqui o backup e toque em Restaurar"></textarea>'+
-      '<div class="btnrow"><button class="btn small ghost" id="bk-restore">Restaurar backup colado</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Abrir arquivo .json<input id="bk-file" type="file" accept=".json,application/json,text/plain" hidden></label></div>'+
+      '<div class="btnrow"><button class="btn small ghost" id="bk-restore">Restaurar backup colado</button><label class="btn small ghost" style="display:inline-flex;align-items:center">Abrir arquivo<input id="bk-file" type="file" hidden></label></div>'+
     '</div>'+
     '<div class="card set"><div class="label">Cadastro</div><p class="hint0">Nome e contas do primeiro acesso.</p><button class="btn small ghost" data-onb="1">Abrir cadastro inicial</button></div>'+
     '<div class="card set"><div class="label">Começar ano novo</div><p class="hint0">Para virar o ano com os números limpos, sem perder nada.'+(S.zerado?' Última vez: '+fmtDMY(S.zerado)+'.':'')+'</p><ul class="keepl"><li><b>Guarda:</b> tudo o que você já anotou vira histórico. Continua nos meses e nos gráficos.</li><li><b>Começa:</b> o saldo de hoje vira o saldo inicial das contas.</li><li><b>Continua:</b> faturas em aberto, parcelas, cartões, categorias e metas.</li></ul><button class="btn bigbtn" data-zerar="1">Começar ano novo</button><p class="hint0">Um backup é baixado antes.</p></div>'+
@@ -1704,7 +1704,7 @@ function viewOnboard(){
       '<p class="err" id="onb-err" role="alert" hidden></p>'+
       '<button class="btn save in" type="submit">Começar a usar</button>'+
       (S.onb ? '<button type="button" class="btn ghost" data-onbskip="1">Voltar sem mudar</button>' : '')+
-    '</form>'+(S.onb?'':'<div class="card set"><div class="label">Já usava o My Finance?</div><p class="hint0">Traga seus dados: escolha o arquivo do backup, ou cole o texto copiado.</p><textarea class="box" id="bk-text" placeholder="Cole o backup aqui"></textarea><div class="btnrow"><button class="btn" id="bk-restore">Trazer meus dados</button><label class="btn ghost" style="display:inline-flex;align-items:center">Escolher arquivo<input id="bk-file" type="file" accept=".json,application/json,text/plain" hidden></label></div></div><button class="addlink" data-sair="1">Sair da conta</button>')+'</section>';
+    '</form>'+(S.onb?'':'<div class="card set"><div class="label">Já usava o My Finance?</div><p class="hint0">Traga seus dados: escolha o arquivo do backup, ou cole o texto copiado.</p><textarea class="box" id="bk-text" placeholder="Cole o backup aqui"></textarea><div class="btnrow"><button class="btn" id="bk-restore">Trazer meus dados</button><label class="btn ghost" style="display:inline-flex;align-items:center">Escolher arquivo<input id="bk-file" type="file" hidden></label></div></div><button class="addlink" data-sair="1">Sair da conta</button>')+'</section>';
 }
 function addFam(){ const n=ONB.fn.trim(); if(!n) return false; if(ONB.fam.some(p=>norm(p.n)===norm(n))||norm(ONB.nome.trim())===norm(n)){ toast("Essa pessoa já está na lista."); return false; } ONB.fam.push({id:"p"+uid(),n}); ONB.fn=""; return true; }
 function submitOnb(){
@@ -2524,7 +2524,7 @@ document.addEventListener("change", e=>{
   if(id==="acc-own"){ ACCFORM.own=e.target.value; return; } if(id==="inv-own"){ INVFORM.own=e.target.value; return; }
   if(id==="acc-t"){ ACCFORM.tipo=e.target.value; return; } if(id==="acc-b"){ ACCFORM.bank=e.target.value; if(!ACCFORM.n){ ACCFORM.n=e.target.value==="Outro banco"?"":e.target.value; const n=$("#acc-n"); if(n) n.value=ACCFORM.n; } return; } if(id==="acc-d"){ ACCFORM.iniData=e.target.value; return; }
   if(id==="newcard-s"){ CARDFORM.sel=e.target.value; keep(render); if(CARDFORM.sel==="__outro"){ const o=$("#newcard-o"); if(o) o.focus(); } return; }
-  if(id==="bk-file"){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>restore(String(r.result)); r.readAsText(f); }
+  if(id==="bk-file"){ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>restore(String(r.result)); r.onerror=()=>toast("Não consegui ler o arquivo. Baixe de novo e tente outra vez."); r.readAsText(f); e.target.value=""; }
 });
 function readSplit(){ S.split.forEach((sp,i)=>{ const n=$("#sp-n-"+i), p=$("#sp-p-"+i), a=$("#sp-a-"+i); if(n) sp.n=n.value.trim()||sp.n; if(p) sp.pct=Math.max(0,Math.min(100,parseInt(p.value,10)||0)); if(a) sp.acc=a.value; }); }
 function sheetErr(msg){ const err=$("#e-err"); err.textContent=msg; err.hidden=false; }
@@ -2622,10 +2622,19 @@ function m5fix(){
     S.m5 = true; }
   for(const a of S.accounts){ if(!a.own) a.own="p_me"; if(!a.rend) a.rend = (a.tipo==="invest" || (a.tipo==="conta" && a.bank==="Nubank")) ? {tipo:"cdi",pct:100,isento:false} : {tipo:"nao",pct:100,isento:false}; }
 }
+function somaHist(o){ // histórico de 2026: soma ao que já existe, sem apagar nada e sem mexer no saldo
+  const ja=new Set(S.tx.map(x=>x.id)), cash=S.accounts.filter(a=>a.tipo!=="invest"), nu=cash.find(a=>a.tipo!=="carteira"&&/nubank/i.test(a.bank+" "+a.n)), cart=cash.find(a=>a.tipo==="carteira"), um=nu||cash[0]||{};
+  const conta={a_nu:um.id||null, a_cart:(cart||um).id||null}; let cd=S.cards.find(c=>/nubank/i.test(c.n)); if(!cd){ cd=Object.assign({},o.cards[0]); S.cards.push(cd); }
+  for(const t of ["in","out"]) for(const c of o.cats[t]) if(!S.cats[t].includes(c)) S.cats[t].push(c);
+  const novos=o.tx.filter(x=>!ja.has(x.id)).map(x=>Object.assign({},x,{a:x.a?conta[x.a]:x.a, k:x.k?cd.n:x.k})); S.tx=S.tx.concat(novos); save();
+  UI.listMonth=UI.dashMonth=UI.fim=null; UI.tab="painel"; UI.dtab="resumo"; render(); window.scrollTo(0,0);
+  toast(novos.length ? "Histórico de 2026 somado: "+novos.length+" lançamentos. Nada foi apagado." : "O histórico de 2026 já estava na sua conta.");
+}
 function restore(txt){
   try{
-    const o = JSON.parse(txt);
+    const o = JSON.parse(String(txt).replace(/^\uFEFF/,"").trim());
     if(!o || !Array.isArray(o.tx) || !o.cats) throw 0;
+    if(S.onb && o.tx.length && o.tx.every(x=>/^x26/.test(x.id))) return somaHist(o);
     if(!o.nome) o.nome=S.nome; o.email=S.email; S = arruma(o); S.onb=true; UI.onb=false; save(); UI.listMonth=null; UI.dashMonth=null; UI.fim=null; UI.tab="home"; HOME.frase=""; render(); window.scrollTo(0,0); toast("Backup restaurado: "+S.tx.length+" lançamentos");
   }catch(_){ toast("Isso não é um backup do My Finance."); }
 }
