@@ -790,7 +790,7 @@ h2{letter-spacing:-.02em}.num,.hero .n,.big2,.kv,.kpi .v{font-variant-numeric:ta
 <script>
 (function(){
 "use strict";
-const VERSION = "2.12.2";
+const VERSION = "2.12.3";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -2544,13 +2544,57 @@ function blocos(txt){ // corta a fala em blocos e lembra se a pessoa disse "saí
 function listaCrua(txt,livre){ // "20 água 35 almoço 100 gasolina" ou "mercado 50 padaria 20", sem dizer "reais"
   const o=cutter(" "+txt+" "); for(let i=0;i<9;i++){ const a=o.n; pickDate(o); if(a===o.n) break; } o.cut(/\b\d{1,2}\s*(?:x|vezes|parcelas)\b/);
   const n=o.n.replace(new RegExp("(^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:"+MEDIDA+")(?=[\\s,.;]|$)","g"),m=>" ".repeat(m.length)), A=findAmts(n).filter(a=>a.s||a.v>3); if(A.length<2) return [txt];
-  const R=" "+cutter(txt).raw+" ", pal=s=>/[a-z]{2,}/.test(s.replace(new RegExp(FILL.source,"g")," ")), ini=pal(n.slice(0,A[0].i)), fim=pal(n.slice(A[A.length-1].e)); if(ini===fim||(ini&&!livre)) return [txt];
+  const R=" "+cutter(txt).raw+" ", pal=s=>/[a-z]{2,}/.test(s.replace(new RegExp(FILL.source,"g")," ")), ini=pal(n.slice(0,A[0].i)), fim=pal(n.slice(A[A.length-1].e)); if(ini===fim||(ini&&!livre&&A.length<3)) return [txt];
   for(let i=1;i<A.length;i++) if(!pal(n.slice(A[i-1].e,A[i].i))) return [txt];
   const N=" "+cutter(txt).n+" "; let de=0; const c=(ini?A.slice(0,-1):A.slice(1)).map((a,i)=>{ let k;
     if(ini){ k=a.e; const d=N.slice(k,A[i+1].i).match(DTINI); if(d&&!TEMDT.test(N.slice(de,a.i))) k+=d[0].length; } else { k=a.i; const d=N.slice(A[i].e,k).match(DTFIM); if(d) k-=d[0].length; } de=k; return k; }), out=[]; let p=0; for(const k of c){ out.push(R.slice(p,k)); p=k; } out.push(R.slice(p)); return out.map(s=>s.replace(/^[\s,;.]+/,"").trim()); }
+/* 2.12.3: fala comprida. Quem corta é a palavra de transição, e só entre dois valores. Data e forma de pagamento apenas desempatam, seguindo a ordem em que a pessoa fala. */
+const LIGA="(?:(?:e|ai|dai|entao|bom|ah|opa|olha|agora|ja|eu)[\\s,]+)*";
+const PASSA=["tambem","alem\\s+d(?:isso|ess[ea]s?|aquil[oa]|[eo])","fora\\s+(?:isso|ess[ea]s?|aquilo)","(?:logo\\s+)?em\\s+seguida","na\\s+sequencia","logo\\s+(?:depois|apos|mais)","(?:mais\\s+tarde|mais\\s+cedo)","depois(?!\\s+de\\s)(?:\\s+diss?o|\\s+dess[ea])?","por\\s+(?:ultimo|fim)","(?:pra|para)\\s+(?:fechar|terminar|finalizar|completar|acabar)",
+  "continuando","prosseguindo","seguindo","seguinte","mudando\\s+de\\s+assunto","mudando","voltando","ainda\\s+(?:tem|teve|falta|faltou|foi)","falt(?:a|ou|ava)\\s+(?:um|uma|o|a|so|ainda|tambem)","(?:ia|estava|tava)\\s+(?:me\\s+)?esquecendo(?:\\s+d[eoa])?","(?:me\\s+)?esqueci(?:\\s+(?:tambem|d[eoa]|que))?","(?:me\\s+)?lembrei(?:\\s+(?:tambem|agora|d[eoa]|que))*",
+  "(?:n?[oa]\\s+|n?uma?\\s+|em\\s+|mais\\s+)?outr[oa]s?(?!\\s+(?:dia|vez|semana|mes)\\b)(?:\\s+(?:coisa|parada|negocio|lance|servico|transacao|operacao|movimentacao|lancamento|venda|compra|saida|entrada|gasto|despesa|conta|valor|item|pagamento|recebimento|registro|anotacao)s?)?(?:\\s+(?:foi|e|que|agora|aqui)(?=\\s))?","(?:n?[oa]\\s+)?(?:segund|terceir|quart|quint|sext|setim|oitav|ultim)[oa]\\s+(?:coisa|compra|gasto|item|lancamento|despesa|conta|valor|saida|entrada|pagamento)",
+  "mais(?=\\s+(?:r\\$|\\d))","mais\\s+(?:uma?|ess[ea]|est[ea]|aquel[ea])(?:\\s+(?:coisa|parada|negocio|gasto|compra|lancamento|despesa|valor|item))?","tem\\s+(?:tambem|ainda|mais|outr[oa]|uma?|[oa])","(?:teve|houve|tivemos)\\s+(?:tambem|ainda|mais|outr[oa]|uma?|[oa])","agora\\s+(?:vem|foi|tem|teve|outr[oa]|uma?|[oa]|e)(?=\\s)",
+  "(?:coloc[ao]|coloque|colocar|bota|bote|botar|poe|ponha|por\\s+ai|anot[ae]|anotar|lanc[ae]|lancar|registr[ae]|registrar|adicion[ae]|adicionar|acrescent[ae]|acrescentar|inclu[ia]|incluir|marc[ae]|marcar|insir[ae]|inserir|soma|joga|jogue|escreve|salva|bote)(?:\\s+(?:ai|la|aqui|tambem|mais|pra\\s+mim|para\\s+mim|por\\s+favor))*",
+  "pronto(?!\\s+socorro)","ponto(?:\\s+final)?(?!\\s+(?:frio|de)\\b)","ok|okay","certo","beleza","fechou","feito","isso\\s+ai","enfim","virgula"].join("|");
+const VERBOT="comprei|compramos|paguei|pagamos|gastei|gastamos|usei|contratei|parcelei|adquiri|levei|consumi|quitei|acertei|fui|fomos|passei|passamos|peguei|pegamos|pedi|pedimos|tomei|tomamos|comi|comemos|bebi|almocei|almocamos|jantei|jantamos|lanchei|lanchamos|abasteci|abastecemos|recebi|recebemos|ganhei|vendi|vendemos|transferi|mandei|doei|emprestei|assinei|renovei|recarreguei|troquei|trocamos|consertei|arrumei|lavei|aluguei|cobraram|debitaram|descontaram|depositaram|pingou";
+const RXT=new RegExp("(^|[\\s,.;])("+LIGA+"(?:(?:"+PASSA+")|("+VERBOT+")))(?![a-z0-9])","g"), RXTINI=new RegExp("^[\\s,.;]*(?:"+LIGA+"(?:"+PASSA+")(?![a-z0-9])[\\s,.;]*)+");
+const ANTEP="(?:(?:e\\s+)?(?:eu\\s+)?(?:paguei|pagamos|pago|passei|comprei|foi|fiz|coloquei|coloca|bota|anota|lanca|poe)\\s+(?:ai\\s+)?(?:tudo\\s+)?)?";
+const RXPG=new RegExp("(^|[\\s,.;])("+ANTEP+"((?:n?[oa]\\s+|com\\s+(?:[oa]\\s+)?|em\\s+|via\\s+|por\\s+|de\\s+)?(?:meu\\s+)?(?:cartao(?:\\s+de)?\\s+(?:credito|debito)|cartao|credito|debito|pix|dinheiro(?:\\s+vivo)?|especie|boleto|vale\\s+(?:alimentacao|refeicao))(?:\\s+(?:d[oa]\\s+|n[oa]\\s+)?(?:nubank|nu\\s+bank|inter|itau|caixa|bradesco|santander|c6|picpay|mercado\\s+pago|sicoob|sicredi|banco\\s+do\\s+brasil))?))(?![a-z0-9])","g");
+const RXDD=new RegExp("(^|[\\s,.;])("+ANTEP+"((?:n?[oa]\\s+|em\\s+)?(?:mesmo\\s+)?(?:(?:dia\\s+)?\\d{1,2}\\s+de\\s+(?:"+MESES.map(deac).join("|")+")(?:\\s+de\\s+\\d{4})?|dia\\s+(?:\\d{1,2}|primeiro)(?![,.]?\\d)|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|mesmo\\s+dia|anteontem|ontem|hoje|(?:segunda|terca|quarta|quinta|sexta)(?:[\\s-]feira)?(?:\\s+passada)?|sabado(?:\\s+passado)?|domingo(?:\\s+passado)?)))(?![a-z0-9])","g");
+const acha=(rx,n)=>{ const L=[]; let m; rx.lastIndex=0; while((m=rx.exec(n))){ const i=m.index+m[1].length, e=m.index+m[0].length; L.push({i,e,c:m[3]!=null?e-m[3].length:i,v:m[3]}); rx.lastIndex=e; } return L; };
+const temNome=s=>/[a-z]{2,}/.test(s.replace(new RegExp(FILL.source,"g")," ").replace(/\b(?:de|do|da|dos|das|no|na|nos|nas|em|com|por|pra|pro|para|um|uma|ao|que|dia|cada|centavos?)\b/g," "));
+function corta(txt){
+  const o=cutter(txt), n=o.n, q=cutter(txt), som=(s,L)=>L.reduce((r,z)=>r.slice(0,z.i)+" ".repeat(z.e-z.i)+r.slice(z.e),s);
+  const D=acha(RXDD,n), P=acha(RXPG,n), T=acha(RXT,n); for(let k=0;k<120;k++){ const a=q.n; pickDate(q); if(a===q.n) break; } pickTime(q);
+  const base=som(q.n,D).replace(RXMED,m=>" ".repeat(m.length)).replace(/\b\d{1,2}\s*(?:x|vezes|parcelas)(?![a-z])/g,m=>" ".repeat(m.length));
+  const V=findAmts(base).filter(a=>a.s||a.v>3||P.some(z=>z.i>=a.e&&!n.slice(a.e,z.i).trim())); if(V.length<2) return [txt];
+  const limpo=(a,b)=>temNome(som(n,D.concat(P,T)).slice(a,b)); // sobrou nome de compra no trecho?
+  const cuts=[]; let de=0, dFrente=false;
+  for(let k=0;k<V.length-1;k++){ const A=V[k], B=V[k+1], fimB=k+2<V.length?V[k+2].i:n.length, dentro=z=>z.i>=A.e&&z.e<=B.i;
+    if(D.some(z=>z.i>=de&&z.e<=A.i)) dFrente=true; const pFrente=P.some(z=>z.i>=de&&z.e<=A.i), nome=limpo(de,A.i);
+    const at=D.filter(dentro).map(z=>({...z,fr:dFrente})).concat(P.filter(dentro).map(z=>({...z,fr:pFrente}))).sort((a,b)=>a.i-b.i);
+    const tr=T.filter(dentro).filter(z=>!at.some(x=>z.i>=x.i&&z.i<x.e&&!x.fr)); // "paguei no pix", depois do valor, é desta compra
+    let c=null; const t=tr.find((z,x)=>{ const f=tr[x+1]; return !f||limpo(z.e,f.i)||f.i-z.e<3||at.some(y=>y.fr&&y.i>=z.i&&y.e<=f.i); });
+    if(t) c=t.i;
+    else if(at.length){ const f=at.find(z=>z.fr);
+      if(nome){ let p=A.e; for(const z of at){ if(limpo(p,z.i)) break; if(z.fr){ p=z.i; break; } p=z.e; } const ub=at.filter(z=>!z.fr).pop(); c=p===A.e&&ub&&!f&&limpo(ub.e,B.i)?ub.e:p; }
+      else c=f?f.i:at[at.length-1].e; }
+    if(c==null) continue;
+    if(!A.s&&B.s&&temNome(n.slice(A.e,c))&&!limpo(c,B.i)&&!limpo(B.e,fimB)) continue; // "comprei 10 ovos, coloca 12 reais": 10 é quantidade
+    if(t&&/^(?:tambem|mais|depois)/.test(n.slice(t.i))&&/(?:^|\s)(?:comprei|compramos|paguei|gastei|peguei|troquei|recebi)\s*$/.test(n.slice(de,c))) c=c-(n.slice(de,c).match(/(?:(?:e|ai|dai|eu)\s+)*[a-z]+\s*$/)||[""])[0].length;
+    if(c>de){ cuts.push(c); de=c; } }
+  const out=[]; let p=0; for(const c of cuts.concat(n.length)){ let r=o.raw.slice(p,c), d=n.slice(p,c); p=c; const m=d.match(RXTINI); if(m&&cuts.length) r=r.slice(m[0].length); r=r.replace(/^[\s,;.]+|[\s,;]+$/g,""); if(/[a-z0-9]/i.test(r)) out.push(r); }
+  return out;
+}
 function partes(txt){ // a fala inteira -> [{s, t, novo}]
-  const L=[]; for(const b of blocos(txt)){ let g=divide(b.s); if(g.length<2) g=listaCrua(b.s,!!b.t||ANT.on); g.forEach((s,i)=>L.push({s,t:b.t,novo:i===0})); } return L; }
-const prepara = txt => arrumaValor(juntaCentavos(wordsToNum(arrumaFala(limpaFala(txt).replace(/\s+/g," ")))));
+  const L=[], TD=/(^|\s)tudo\s+(?:foi\s+)?((?:n[oa]|em|com|via)\s+(?:pix|cart[aã]o(?:\s+de\s+(?:cr[eé]dito|d[eé]bito))?|cr[eé]dito|d[eé]bito|dinheiro))(?![\wÀ-ú])/i, td=txt.match(TD); if(td) txt=txt.replace(TD," "); // "tudo no pix" vale para quem ficou sem
+  for(const b of blocos(txt)){ let k=0; for(const z of corta(b.s)){ let g=divide(z); if(g.length<2) g=listaCrua(z,!!b.t||ANT.on); g.forEach(s=>L.push({s,t:b.t,novo:k++===0})); } }
+  if(td) for(const x of L) if(!acha(RXPG,deac(x.s)).length) x.s+=" "+td[2];
+  return L; }
+const enxuga = s => s.replace(/(?:\b(?:n?o\s+)?dia\s+)?\b\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?\s+(?=(?:n?o\s+)?dia\s+\d{1,2}\s+de\s+[a-zç]+)/gi,"")
+  .replace(/(^|\s)(?:bom,?\s+)?continuando,?(?=\s)/gi,"$1").replace(/tudo\s+que\s+(?:eu\s+)?(?:vou|for)\s+(?:te\s+)?falar\s+agora\s+(?:é|e|foi)\s+(?:no\s+)?pix/gi," tudo no pix")
+  .replace(/(^|\s)(?:a\s+)?nota\s+a[ií](?=\s)/gi,"$1").replace(/(^|\s)isso\s+aqui\s+(?:é|e)\s+(?:um|uma)(?=\s)/gi,"$1").replace(/(^|\s)(?:tem|teve)\s+um\s+pix\s+(?=(?:pr[ao]|para)\s)/gi,"$1também no pix ").replace(/(compra\s+n[ao])\s+shop(?![\wÀ-ú])/gi,"$1 Shopee");
+const prepara = txt => arrumaValor(juntaCentavos(wordsToNum(arrumaFala(enxuga(limpaFala(txt)).replace(/\s+/g," ")))));
 
 /* ---- gastos antigos: com a chave ligada, a data é obrigatória ---- */
 const ANT={on:false}; try{ ANT.on=localStorage.getItem(KEY+".ant")==="1"; }catch(e){}
