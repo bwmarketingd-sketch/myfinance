@@ -790,7 +790,7 @@ h2{letter-spacing:-.02em}.num,.hero .n,.big2,.kv,.kpi .v{font-variant-numeric:ta
 <script>
 (function(){
 "use strict";
-const VERSION = "2.12.3";
+const VERSION = "2.12.4";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -1023,7 +1023,7 @@ function subUI(p){ const e=document.getElementById(p+"-sub"); if(e) e.innerHTML=
 /* ======================= FORMULÁRIO ENTRADA/SAÍDA ======================= */
 const DRAFT = { in:null, out:null };
 function blankDraft(t){ return { t, c:"", ctext:"", hasObs:false, o:"", v:"", f:"", k:S.cards[0]?S.cards[0].n:"", a:"", tipo:"Único", n:"", modo:"total", venc:today(), pag:today() }; }
-function draftFromTx(x){ return { t:x.t, c:x.c, g:mae(x.t,x.c), ctext:mae(x.t,x.c), hasObs:!!x.o, o:x.o, v:fmtInput(x.v), f:x.f||"", k:x.k||"", a:x.a||"", arq:!!x.arq, id:x.id, tipo:x.tp||"Único", n:x.pn||"", modo:"parcela", venc:x.d, pag:x.p||x.d }; }
+function draftFromTx(x){ return { t:x.t, c:x.c, g:mae(x.t,x.c), ctext:mae(x.t,x.c), hasObs:!!x.o, o:x.o, v:fmtInput(x.v), f:x.f||"", k:x.k||"", a:x.a||"", arq:!!x.arq, id:x.id, gr:!!x.g||!!x.tp&&x.tp!=="Único", tipo:x.tp||"Único", n:x.pn||"", modo:x.g?"parcela":"total", venc:x.d, pag:x.p||x.d }; }
 function opt(list, sel, empty){ return (empty!=null?'<option value=""'+(sel?"":" selected")+'>'+esc(empty)+'</option>':"")+list.map(v=>'<option'+(v===sel?" selected":"")+'>'+esc(v)+'</option>').join(""); }
 function accOptions(sel, filter){ const groups = [["Contas",S.accounts.filter(a=>a.tipo!=="invest")],["Caixinhas e investimentos",S.accounts.filter(a=>a.tipo==="invest")]].filter(g=>!filter||g[0]===filter);
   return groups.filter(g=>g[1].length).map(([g,l])=>'<optgroup label="'+g+'">'+l.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===sel?" selected":"")+'>'+esc(a.n)+'</option>').join("")+'</optgroup>').join(""); }
@@ -1034,8 +1034,8 @@ function formFields(d, p, edit){
   const formas = FORMAS[d.t].concat(S.formas[d.t]); if(d.f && !formas.includes(d.f)) formas.push(d.f);
   const cardNames = S.cards.map(c=>c.n); if(d.k && !cardNames.includes(d.k)) cardNames.push(d.k);
   const cd = isCred ? cardBy(d.k) : null;
-  const tipoBlock = edit ? "" :
-    '<div class="field full"><span class="label">Vai repetir?</span><div class="seg" role="group" aria-label="Tipo de lançamento">'+
+  const tipoBlock = edit&&d.gr ? "" :
+    '<div class="field full"><span class="label">'+(isCred?'Foi parcelado?':'Vai repetir?')+'</span><div class="seg" role="group" aria-label="Tipo de lançamento">'+
       TIPOS.map((tp,i)=>'<button type="button" data-tipo="'+p+'|'+tp+'" aria-pressed="'+(d.tipo===tp)+'">'+["Uma vez","Parcelado","Todo mês"][i]+'</button>').join("")+'</div></div>'+
     (d.tipo!=="Único" ? '<div class="field full"><div class="box2"><div class="fgrid">'+
         '<label class="field"><span class="label">'+(d.tipo==="Parcelado"?"Quantas parcelas":"Por quantos meses")+'</span><input id="'+p+'-n" type="number" inputmode="numeric" min="2" max="60" value="'+esc(d.n)+'" placeholder="Ex.: 12"></label>'+
@@ -1043,15 +1043,15 @@ function formFields(d, p, edit){
       '</div><div class="sumline" id="'+p+'-sum"></div></div></div>' : "");
   const resumo = [d.tipo!=="Único"?(d.tipo==="Parcelado"?"parcelado":"todo mês"):"", d.o&&d.o.trim()?"com observação":""].filter(Boolean).join(", ") || (edit?"observação":"parcelas, observação");
   return '<div class="fgrid">'+
-    '<div class="field full"><label class="label" for="'+p+'-v">Valor'+(edit&&d.tipo==="Parcelado"?" desta parcela":"")+'</label><div class="money"><span aria-hidden="true">R$</span><input id="'+p+'-v" type="text" inputmode="decimal" placeholder="0,00" value="'+esc(d.v)+'" autocomplete="off"></div><div class="helper" id="'+p+'-vh" aria-live="polite"></div></div>'+
+    '<div class="field full"><label class="label" for="'+p+'-v">Valor'+(edit&&d.gr&&d.tipo==="Parcelado"?" desta parcela":"")+'</label><div class="money"><span aria-hidden="true">R$</span><input id="'+p+'-v" type="text" inputmode="decimal" placeholder="0,00" value="'+esc(d.v)+'" autocomplete="off"></div><div class="helper" id="'+p+'-vh" aria-live="polite"></div></div>'+
     '<label class="field full"><span class="label">Categoria</span><select id="'+p+'-c"><option value="">Escolha a categoria</option>'+maes(d.t).map(g=>'<option value="'+esc(g)+'"'+(g===d.g&&!d.novaG?" selected":"")+'>'+esc(g)+'</option>').join("")+'<option value="__nova"'+(d.novaG?" selected":"")+'>Outra (escrever)</option></select></label>'+caixa(d,p,"nc")+
     '<div class="field full subc" id="'+p+'-sub">'+subHTML2(d)+'</div>'+
     '<label class="field full"><span class="label">'+(isOut?"Como pagou":"Como recebeu")+'</span><select id="'+p+'-f">'+opt(formas,d.novaF?"":d.f,"Não informar")+'<option value="__nova"'+(d.novaF?" selected":"")+'>Outra (escrever)</option></select></label>'+caixa(d,p,"nf")+
-    (isCred ? '<label class="field full"><span class="label">Cartão</span>'+(S.cards.length?'<select id="'+p+'-k">'+opt(cardNames,d.k)+'</select>':'')+'</label>'+(S.cards.length?'':'<button type="button" class="addlink red field full" data-goto="cartoes">+ Cadastrar cartão</button>')
+    (isCred ? '<label class="field full"><span class="label">Cartão</span>'+(S.cards.length?'<select id="'+p+'-k">'+opt(cardNames,d.k)+'</select>':'')+'</label>'+(S.cards.length?'':'<button type="button" class="addlink red field full" data-goto="cartoes">+ Cadastrar cartão</button>')+tipoBlock
             : edit&&d.a&&accById(d.a) ? '<label class="field full"><span class="label">'+(isOut?"Descontado de":"Somado em")+'</span><select id="'+p+'-a"><option value="">Nenhuma conta</option>'+accOptions(d.a,"Contas")+'</select><span class="helper" id="'+p+'-ah"></span></label>' : '')+
     '<label class="field full"><span class="label">'+(isCred?"Data da compra":"Data")+'</span><input id="'+p+'-venc" type="date" value="'+esc(d.venc)+'"></label>'+
     (isCred && cd && d.venc ? '<p class="helper" style="margin-top:-6px;grid-column:1/-1">Cai na fatura que vence em <b>'+fmtDMY(fatVenc(cd,fatKey(cd,d.venc)))+'</b>.</p>' : '')+
-    '<details class="maisop" data-maisop="'+p+'"'+(d.more||d.tipo!=="Único"&&!edit||(edit&&d.o)?" open":"")+'><summary>Mais opções<small>'+esc(resumo)+'</small></summary><div class="fgrid">'+tipoBlock+
+    '<details class="maisop" data-maisop="'+p+'"'+(d.more||d.tipo!=="Único"&&!(edit&&d.gr)||(edit&&d.o)?" open":"")+'><summary>Mais opções<small>'+esc(resumo)+'</small></summary><div class="fgrid">'+(isCred?"":tipoBlock)+
       '<label class="field full"><span class="label">Observação</span><input id="'+p+'-o" type="text" value="'+esc(d.o)+'" placeholder="Ex.: Pizzaria do bairro" autocomplete="off"></label>'+
       (isCred?'':'<label class="field full"><span class="label">'+(isOut?"Pagou em outro dia?":"Recebeu em outro dia?")+'</span><input id="'+p+'-pag" type="date" value="'+esc(d.pag)+'"></label>')+
     '</div></details>'+
@@ -1073,7 +1073,7 @@ function planOf(d){
   if(d.tipo==="Único" || !(n>=2)) return {v, n:1, each:[v]};
   if(d.tipo==="Parcelado"){
     if(d.modo==="parcela") return {v, n, each:Array(n).fill(v), total:v*n};
-    const base = Math.floor(v*100/n)/100, each = Array(n).fill(base); each[n-1] = Math.round((v - base*(n-1))*100)/100;
+    const base = Math.floor(Math.round(v*100)/n)/100, each = Array(n).fill(base); each[n-1] = Math.round((v - base*(n-1))*100)/100;
     return {v, n, each, total:v};
   }
   return {v, n, each:Array(n).fill(v), total:v*n};
@@ -2278,7 +2278,7 @@ const hasW = (n,k) => new RegExp("(^|[^a-z0-9])"+rxEsc(k)+"(?![a-z0-9])").test(n
 const STOPW = new Set("para pela pelo com sem uma uns umas esse essa este esta isso aqui casa loja minha meus minhas todos total geral compra compras pagamento conta banco show".split(" "));
 const sigWords = s => deac(s).split(/[^a-z0-9]+/).filter(w=>w.length>=4 && !STOPW.has(w) && !/^\d+$/.test(w));
 function learnCat(t, obs, c){ S.learn=S.learn||{in:{},out:{}}; const w=deac(obs||"").trim(); if(w && w.length<=60) S.learn[t][w]=c; }
-const LOJANET=/(^|[^a-z0-9])(shopee|mercado ?livre|amazon(?! prime)|shein|ali ?express|magalu|temu|tiktok shop)(?![a-z0-9])/;
+const LOJANET=/(^|[^a-z0-9])(shopee|mercado ?livre|amazon(?! prime)|shein|ali ?express|magalu|temu|tiktok shop|(?:lojas?|compras?|comprei|pedido|site|mercado|shopping)\s+(?:n[ao]\s+|d[ao]\s+|pel[ao]\s+)?(?:loja\s+|site\s+)?(?:on ?-?line|virtual|internet))(?![a-z0-9])/;
 function guessCat(t, n, obs, exato){
   const cats=S.cats[t], L=(S.learn&&S.learn[t])||{};
   if(t==="out"&&LOJANET.test(n)&&cats.includes("Compras online")) return "Compras online";
@@ -2393,7 +2393,7 @@ function understand(seg, inh){
   const o=cutter(" "+seg+" "), r={seg}, full=o.n;
   o.cut(/\bmesmo\s+(?=dia\s+(?:[12]?\d|3[01])(?![,.]?\d)(?!\s*(?:reais|real|conto)))/); const msm=o.cut(/\b(?:n?o\s+|nesse\s+|neste\s+)?mesmo dia\b/), dt=pickDate(o), hj=/\b(hoje|agora|acabei de|acabamos de)\b/.test(full);
   r.d=dt||(hj&&!msm?today():inh.d||null); r.temD=!!(dt||hj||inh.temD); r.h=pickTime(o);
-  let m; r.tipo="Único";
+  let m; r.tipo="Único"; if(o.cut(/\b(?:a vista|em uma vez|1 vez|1x|uma vez so)\b/)) r.pOk=true;
   if((m=o.cut(/\b(?:em\s+|de\s+)?(\d{1,2})\s*(?:x|vezes|parcelas)\b(\s+de\b)?/)) && +m[1]>=2 && +m[1]<=60){ r.tipo="Parcelado"; r.nparc=+m[1]; r.modo=m[2]?"parcela":"total"; }
   else if(o.cut(/\b(?:todo mes|todos os meses|por mes|mensalmente|recorrente)\b/)){ r.tipo="Recorrente"; r.nparc=12; r.modo="parcela"; }
   const lim=semQtd(o.n), am=findAmts(lim); let a=am.find(x=>x.s);
@@ -2424,13 +2424,14 @@ function understand(seg, inh){
   for(const nm of [cd&&cd.n, accs[0]&&accs[0].n, cd&&bankOf(cd.n), accs[0]&&accs[0].bank]) if(nm) o.cut(new RegExp("\\b(?:(?:n?a|n?o|da|do|pela|pelo)\\s+)?(?:(?:minha\\s+)?conta\\s+(?:do\\s+|da\\s+)?)?"+rxEsc(norm(nm))+"(?![a-z0-9])"));
   if(r.f==="Crédito") r.k=(cd||(S.cards.length===1?S.cards[0]:{})).n||"";
   r.o=itemDe(o);
+  if(LOJANET.test(full)){ const g=r.o.split(" ").filter(w=>!/^(?:compras?|comprei|lojas?|on-?line|n[ao]|d[aeo]|shopping|pagamento|uma?|feit[ao]|em|site|pela|internet|virtual)$/i.test(w)); if(g.length&&g.length<3&&LOJANET.test(deac(g.join(" ")))) r.o=g.join(" "); } // "Loja online Shopee" -> "Shopee"
   if(r.o.split(" ").length>6){ const lg=[...seg.matchAll(/\b((?:super)?mercado|padaria|farm[aá]cia|drogaria|posto|loja|restaurante|bar|lanchonete|a[cç]ougue|pizzaria|hospital|cl[ií]nica)\s+((?:d[aeo]s?\s+)?[A-ZÀ-Ú][\wÀ-ú]+)/gi)].filter(m=>/^(?:d[aeo]s?\s+)?[A-ZÀ-Ú]/.test(m[2])).sort((a,b)=>b[0].length-a[0].length)[0]; r.o=lg?lg[0][0].toUpperCase()+lg[0].slice(1):r.o.split(" ").slice(0,8).join(" "); }
   if(!r.t){ const ci=guessCat("in",full,r.o), co=guessCat("out",full,r.o); r.t = co||!ci ? "out" : "in"; }
   if(r.t==="in" && r.f==="Crédito"){ r.f=""; }
   r.c=guessCat(r.t,full,r.o);
   if(r.t==="out"){ const l=LOJANET.test(full)?null:lugarDe(full); if(l) inh.l=l; else if(LOJANET.test(full)) inh.l=null; r.l=inh.l||null; const ok=c=>c&&S.cats.out.includes(c);
     const P=inh.l, sabe=(S.learn&&S.learn.out||{})[deac(r.o)], I=r.o&&(P==="Supermercado"||P==="Farmácia e remédios")&&!(l&&l!==P)?itensDe(r.o,P==="Supermercado"):null;
-    if(ok(sabe)) r.c=sabe; else if(I&&ok(P)){ r.c=I.length===1&&ok(I[0])?I[0]:I.length?P:(!r.c||mae("out",r.c)===mae("out",P)||DE_MERCADO.includes(r.c)?P:r.c); r.varios=I.length>1; const lp=r.o.replace(/(?:\s+de)?\s+(?:n[oa]|d[oa])\s+(?:super)?(?:mercado|farm[aá]cia|drogaria)$/i,""); if(I.length&&lp.length>2) r.o=lp; }
+    if(ok(sabe)&&!(LOJANET.test(full)&&mae("out",sabe)==="Mercado")) r.c=sabe; else if(I&&ok(P)){ r.c=I.length===1&&ok(I[0])?I[0]:I.length?P:(!r.c||mae("out",r.c)===mae("out",P)||DE_MERCADO.includes(r.c)?P:r.c); r.varios=I.length>1; const lp=r.o.replace(/(?:\s+de)?\s+(?:n[oa]|d[oa])\s+(?:super)?(?:mercado|farm[aá]cia|drogaria)$/i,""); if(I.length&&lp.length>2) r.o=lp; }
     else if(ok(P)&&["Lanche e fast food","Restaurante","Bar e bebidas"].includes(P)&&r.c&&mae("out",r.c)==="Mercado") r.c=P; else if(!r.c&&ok(P)) r.c=P;
     if(!P&&r.o){ const J=itensDe(r.o); if(J.length>1&&new Set(J.map(c=>mae("out",c))).size===1){ const g=mae("out",J[0]); if(PADRAO.out[g]){ r.c=PADRAO.out[g]; r.varios=true; } } } }
   if(r.c && r.t==="in" && (r.c==="Presente recebido"||r.c==="Venda de itens") ){ const alt=guessCat("in",full.replace(/ganhei|vendi/g," "),r.o); if(alt) r.c=alt; }
@@ -2498,7 +2499,12 @@ function handleSay(raw){
 }
 
 /* ======================= OUVIR MELHOR: Pix, vírgula, lojas, "próximo", "saída" e "entrada" ======================= */
+const OUVIU=[["Cemig","semig|cemigue|semigue|semigui|cemigui|se mig|sem ig|ce mig|semig|semic|cemic"],["Copasa","copaza|copassa|kopasa|copaça"],["Energisa","energiza|enegisa"],["Magalu","magalú|maga lu|magalo|magaluh"],["Mercado Livre","mercado livri|mercado libre|mercadolivre"],["Shein","xein|chein|xeim|cheim|she in|shain|xain|shine"],["AliExpress","ali express|aliespress|ali expresso|aliexpresso|ale express"],["Amazon","amazom|amazón|amazone"],["Netflix","netflics|netiflix|netflis|net flix|netflixe"],["Spotify","espotifai|spotfy|espotify|spotifai|ispotifai"],["Globoplay","globo play|globoplei"],["Nubank","nu bank|nubanque|nubanco|nubenk|nubanki"],["Havan","ravan|havam"],["Casas Bahia","casa bahia|casas baia|casa baia"],["Carrefour","carrefur|carrefu|carefour|carrefor"],["Assaí","açaí atacadista|assai atacadista"],["McDonald's","mec donalds|mc donald's|mc donalds|mac donalds|mequi|méqui|mecdonalds|mcdonalds"],["Burger King","burguer king|burger quing|burguer quingue|burgue king"],["Subway","sabuei|sub way|subuei"],["Ipiranga","ipiranguinha|epiranga"],["Leroy Merlin","leroi merlin|leroy merlim|leroi merlim"],["O Boticário","o buticário|o buticario"],["Drogasil","droga sil|drogazil"],["Unimed","unimédi|uni med|unimede"],["Uber","úber|ubér|uberr"],["Centauro","sentauro"],["Decathlon","decatlon|decatlom|decatron"],["Riachuelo","riachoelo|riachuello"],["Hotmart","hot mart|rotmart"],["Smart Fit","smartfit|esmart fit|smart fite"],["Wellhub","well hub|uelhub|uelrub"],["Localiza","localisa"],["Latam","latan|latã"],["Airbnb","air bnb|erbienbi|air bi en bi"]].map(([n,l])=>[new RegExp("(^|[^\\wÀ-ú])(?:"+l+")(?![\\wÀ-ú])","gi"),"$1"+n]);
+const NSHOP=/(?:^|\s)(?:pet|tiktok|tik\s*tok|barber|coffee|body|moto|bike|work|sex|um|uns|dois|tr[eê]s|\d+|tomei|bebi|tomar|beber|de|do|no)\s*$/i;
 function limpaFala(s){ // conserta o que o microfone escreve errado, já na caixa de texto
+  for(const [r,n] of OUVIU) s=s.replace(r,n);
+  s=s.replace(/(^|[^\wÀ-ú])((?:loja|compras?|site)?\s*(?:on ?-?line|virtual|na)\s+(?:d[aeo]\s+)?)shopping(?![\wÀ-ú])/gi,"$1$2Shopee") // "loja online Shopping", "na Shopping" (o shopping de verdade é "no")
+    .replace(/(^|\s)shop(?![\wÀ-ú])/gi,(m,a,i,t)=>NSHOP.test(t.slice(0,i))?m:a+"Shopee").replace(/(\d)(?:\s+rea(?:is|l))?\s+e\s+(?:um|1)\s+centavo(?!s)/gi,"$1,01 reais");
   return s.replace(/(^|[^\wÀ-ú])(?:pics|pic's|picks|picx|piks|pixs|pixe|picse|pikis|piquis|pixis|píx|pík?s)(?![\wÀ-ú])/gi,"$1Pix")
     .replace(/(^|[^\wÀ-ú])(no|via|por|com|um|pelo|fiz)\s+(?:pis|fix|pique|pic|pik|pisc|pick|pigs?|peaks|piques|pics|picos)(?![\wÀ-ú])/gi,"$1$2 Pix")
     .replace(/(^|[^\wÀ-ú])(?:shoppe|shoppee|shopi|shopie|shopii|xopi|xopee|xope|chopee|chopi|shop e|xópi|chópi)(?![\wÀ-ú])/gi,"$1Shopee")
@@ -2559,7 +2565,7 @@ const PASSA=["tambem","alem\\s+d(?:isso|ess[ea]s?|aquil[oa]|[eo])","fora\\s+(?:i
 const VERBOT="comprei|compramos|paguei|pagamos|gastei|gastamos|usei|contratei|parcelei|adquiri|levei|consumi|quitei|acertei|fui|fomos|passei|passamos|peguei|pegamos|pedi|pedimos|tomei|tomamos|comi|comemos|bebi|almocei|almocamos|jantei|jantamos|lanchei|lanchamos|abasteci|abastecemos|recebi|recebemos|ganhei|vendi|vendemos|transferi|mandei|doei|emprestei|assinei|renovei|recarreguei|troquei|trocamos|consertei|arrumei|lavei|aluguei|cobraram|debitaram|descontaram|depositaram|pingou";
 const RXT=new RegExp("(^|[\\s,.;])("+LIGA+"(?:(?:"+PASSA+")|("+VERBOT+")))(?![a-z0-9])","g"), RXTINI=new RegExp("^[\\s,.;]*(?:"+LIGA+"(?:"+PASSA+")(?![a-z0-9])[\\s,.;]*)+");
 const ANTEP="(?:(?:e\\s+)?(?:eu\\s+)?(?:paguei|pagamos|pago|passei|comprei|foi|fiz|coloquei|coloca|bota|anota|lanca|poe)\\s+(?:ai\\s+)?(?:tudo\\s+)?)?";
-const RXPG=new RegExp("(^|[\\s,.;])("+ANTEP+"((?:n?[oa]\\s+|com\\s+(?:[oa]\\s+)?|em\\s+|via\\s+|por\\s+|de\\s+)?(?:meu\\s+)?(?:cartao(?:\\s+de)?\\s+(?:credito|debito)|cartao|credito|debito|pix|dinheiro(?:\\s+vivo)?|especie|boleto|vale\\s+(?:alimentacao|refeicao))(?:\\s+(?:d[oa]\\s+|n[oa]\\s+)?(?:nubank|nu\\s+bank|inter|itau|caixa|bradesco|santander|c6|picpay|mercado\\s+pago|sicoob|sicredi|banco\\s+do\\s+brasil))?))(?![a-z0-9])","g");
+const RXPG=new RegExp("(^|[\\s,.;])("+ANTEP+"((?:n?[oa]\\s+|com\\s+(?:[oa]\\s+)?|em\\s+|via\\s+|por\\s+|de\\s+)?(?:meu\\s+)?(?:cartao(?:\\s+de)?\\s+(?:credito|debito)|cartao|credito|debito|pix|dinheiro(?:\\s+vivo)?|especie|boleto|vale\\s+(?:alimentacao|refeicao)|\\d{1,2}\\s*(?:x|vezes|parcelas)(?!\\s+de\\s)|a\\s+vista)(?:\\s+(?:d[oa]\\s+|n[oa]\\s+)?(?:nubank|nu\\s+bank|inter|itau|caixa|bradesco|santander|c6|picpay|mercado\\s+pago|sicoob|sicredi|banco\\s+do\\s+brasil))?))(?![a-z0-9])","g");
 const RXDD=new RegExp("(^|[\\s,.;])("+ANTEP+"((?:n?[oa]\\s+|em\\s+)?(?:mesmo\\s+)?(?:(?:dia\\s+)?\\d{1,2}\\s+de\\s+(?:"+MESES.map(deac).join("|")+")(?:\\s+de\\s+\\d{4})?|dia\\s+(?:\\d{1,2}|primeiro)(?![,.]?\\d)|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|mesmo\\s+dia|anteontem|ontem|hoje|(?:segunda|terca|quarta|quinta|sexta)(?:[\\s-]feira)?(?:\\s+passada)?|sabado(?:\\s+passado)?|domingo(?:\\s+passado)?)))(?![a-z0-9])","g");
 const acha=(rx,n)=>{ const L=[]; let m; rx.lastIndex=0; while((m=rx.exec(n))){ const i=m.index+m[1].length, e=m.index+m[0].length; L.push({i,e,c:m[3]!=null?e-m[3].length:i,v:m[3]}); rx.lastIndex=e; } return L; };
 const temNome=s=>/[a-z]{2,}/.test(s.replace(new RegExp(FILL.source,"g")," ").replace(/\b(?:de|do|da|dos|das|no|na|nos|nas|em|com|por|pra|pro|para|um|uma|ao|que|dia|cada|centavos?)\b/g," "));
@@ -2593,8 +2599,9 @@ function partes(txt){ // a fala inteira -> [{s, t, novo}]
   return L; }
 const enxuga = s => s.replace(/(?:\b(?:n?o\s+)?dia\s+)?\b\d{1,2}\s+de\s+[a-zç]+(?:\s+de\s+\d{4})?\s+(?=(?:n?o\s+)?dia\s+\d{1,2}\s+de\s+[a-zç]+)/gi,"")
   .replace(/(^|\s)(?:bom,?\s+)?continuando,?(?=\s)/gi,"$1").replace(/tudo\s+que\s+(?:eu\s+)?(?:vou|for)\s+(?:te\s+)?falar\s+agora\s+(?:é|e|foi)\s+(?:no\s+)?pix/gi," tudo no pix")
-  .replace(/(^|\s)(?:a\s+)?nota\s+a[ií](?=\s)/gi,"$1").replace(/(^|\s)isso\s+aqui\s+(?:é|e)\s+(?:um|uma)(?=\s)/gi,"$1").replace(/(^|\s)(?:tem|teve)\s+um\s+pix\s+(?=(?:pr[ao]|para)\s)/gi,"$1também no pix ").replace(/(compra\s+n[ao])\s+shop(?![\wÀ-ú])/gi,"$1 Shopee");
-const prepara = txt => arrumaValor(juntaCentavos(wordsToNum(arrumaFala(enxuga(limpaFala(txt)).replace(/\s+/g," ")))));
+  .replace(/(^|\s)(?:a\s+)?nota\s+a[ií](?=\s)/gi,"$1").replace(/(^|\s)isso\s+aqui\s+(?:é|e)\s+(?:um|uma)(?=\s)/gi,"$1").replace(/(^|\s)(?:tem|teve)\s+um\s+pix\s+(?=(?:pr[ao]|para)\s)/gi,"$1também no pix ").replace(/\s+(?:sem|com)\s+juros(?![\wÀ-ú])/gi,"");
+const falaParc = s => s.replace(/(^|\s)(?:eu\s+)?(?:parcel\w+|divid\w+)\s+(?:(?:em|de|por)\s+)?(\d{1,2})(?![\d]|[,.]\d|\s*(?:reais|real))(?:\s*(?:x|vezes|parcelas))?(?![\wÀ-ú])/gi,"$1em $2 vezes");
+const prepara = txt => arrumaValor(falaParc(juntaCentavos(wordsToNum(arrumaFala(enxuga(limpaFala(txt)).replace(/\s+/g," "))))));
 
 /* ---- gastos antigos: com a chave ligada, a data é obrigatória ---- */
 const ANT={on:false}; try{ ANT.on=localStorage.getItem(KEY+".ant")==="1"; }catch(e){}
@@ -2623,7 +2630,7 @@ function filaSalva(z){ // grava, ou regrava com a resposta nova
   const s=saveItem(z.r); if(s.err){ say(esc(s.err)); z.ok=true; return; }
   if(!z.f){ z.f=velho&&HOME.feed.find(f=>f.k==="ok"&&f.ids[0]===velho[0]); if(!z.f){ z.f={k:"ok",obs:z.r.o}; HOME.feed.push(z.f); } }
   z.ids=z.f.ids=s.ids; z.f.nocard=s.nocard; }
-const faltaData=z=>ANT.on&&!z.r.temD, faltaForma=z=>!z.ok&&z.ids&&!z.r.fOk&&!z.r.f, faltaCartao=z=>!z.ok&&z.ids&&z.r.f==="Crédito"&&!z.r.k&&S.cards.length>1&&z.r.t==="out";
+const faltaData=z=>ANT.on&&!z.r.temD, faltaForma=z=>!z.ok&&z.ids&&!z.r.fOk&&!z.r.f, faltaParc=z=>!z.ok&&z.ids&&z.r.t==="out"&&z.r.f==="Crédito"&&(z.r.k||!S.cards.length)&&(z.r.tipo||"Único")==="Único"&&!z.r.pOk&&mae("out",z.r.c)!=="Assinaturas", faltaCartao=z=>!z.ok&&z.ids&&z.r.f==="Crédito"&&!z.r.k&&S.cards.length>1&&z.r.t==="out";
 function filaAnda(){
   if(!FILA) return; const I=FILA.it; let p=null;
   for(const z of I) if(!z.ids&&!z.ok&&z.r.v&&!z.r.vq&&z.r.c&&!faltaData(z)) filaSalva(z);
@@ -2633,6 +2640,7 @@ function filaAnda(){
   if(!p){ z=I.find(z=>!z.ok&&!z.ids&&!z.r.c); if(z) p={k:"c",g:[z]}; }
   if(!p) for(const t of ["out","in"]){ const g=I.filter(z=>z.r.t===t&&faltaForma(z)); if(g.length){ p={k:"f",g:FILA.solF?[g[0]]:g}; break; } }
   if(!p){ const g=I.filter(faltaCartao); if(g.length) p={k:"k",g:FILA.solF?[g[0]]:g}; }
+  if(!p){ const g=I.filter(faltaParc); if(g.length) p={k:"p",g:FILA.solP?[g[0]]:g}; }
   FILA.p=p; filaGuarda(); if(!p){ FILA=null; filaGuarda(); } filaTela(); if(UI.tab==="home") keep(render); }
 const descIt=z=>'<li><span>'+esc(z.r.o||(z.r.c?nomeCat(z.r.t,z.r.c):z.r.t==="in"?"Entrada":"Saída"))+(z.r.d&&z.r.d!==today()?' <small>'+fmtDM(z.r.d)+'</small>':'')+'</span>'+(z.r.v?'<b class="num">'+money(z.r.v)+'</b>':'')+'</li>';
 function filaTela(){
@@ -2647,6 +2655,8 @@ function filaTela(){
     corpo='<div class="pick'+(g?" gr":"")+'">'+(g==="*"?maes(t).map(x=>bt("g:"+x,x)).join(""):g?subsDe(t,g).map(c=>bt(c,nomeSub(t,c)==="Geral"?c:nomeSub(t,c))).join(""):topCats(t).filter(c=>!/^Outr[oa]s /.test(c)).map(c=>bt(c,c)).join("")+bt("g:*","Ver todas…"))+'</div>'+(g?'<button type="button" class="addlink" data-fl="'+(g==="*"?"g:":"g:*")+'">‹ Voltar</button>':''); }
   else if(p.k==="f"){ tit=t==="in"?(varios?"Como recebeu tudo isso?":"Como recebeu?"):(varios?"Como pagou tudo isso?":"Como pagou?"); pula="Não informar"; const F=(t==="out"?["PIX","Crédito","Débito","Dinheiro","Boleto","Alimentação","TED/Transferência"]:FORMAS.in.filter(f=>f!=="Crédito"&&f!=="Débito")).concat(S.formas[t]);
     corpo='<div class="pick">'+F.map(f=>bt(f,f==="PIX"?"Pix":f==="Alimentação"?"Vale alimentação":f==="TED/Transferência"?"Transferência":f)).join("")+'</div>'; if(varios) extra="Foi de jeitos diferentes"; }
+  else if(p.k==="p"){ const v=z.r.v; pula="Não sei"; tit=varios?"Alguma foi parcelada?":"Foi parcelado?";
+    corpo='<div class="pick">'+(varios?bt("1","Não, tudo à vista"):bt("1","Não, à vista")+[2,3,4,5,6,7,8,9,10,11,12].map(n=>bt(n,n+"x de "+money(Math.floor(Math.round(v*100)/n)/100))).join(""))+'</div>'; if(varios) extra="Sim, teve parcelado"; }
   else { tit="Em qual cartão?"; pula="Não sei"; corpo='<div class="pick">'+S.cards.map(c=>bt(c.n,c.n)).join("")+'</div>'; if(varios) extra="Foram cartões diferentes"; }
   d.innerHTML='<div class="perg-c fl" role="dialog" aria-modal="true" aria-labelledby="fl-t"><h2 id="fl-t" tabindex="-1">'+tit+'</h2><ul class="fl-i">'+p.g.map(descIt).join("")+'</ul>'+corpo+'<div class="fl-b">'+(extra?'<button type="button" class="addlink" data-flx="1">'+extra+'</button>':'')+'<button type="button" class="addlink" data-flp="1">'+pula+'</button></div></div>';
   const i=$("#fl-v")||$("#fl-t"); if(i) i.focus({preventScroll:true}); }
@@ -2655,14 +2665,15 @@ function filaResp(v){ // aplica a resposta em todos da pergunta
     if(p.k==="v") r.v=v; else if(p.k==="q"){ r.v=+v; r.vq=false; } else if(p.k==="d"){ r.d=v; r.temD=true; FILA.ultD=v; }
     else if(p.k==="c"){ r.c=v; learnCat(r.t,r.o,v); }
     else if(p.k==="f"){ r.f=v; r.fOk=true; if(v==="Crédito"&&S.cards.length===1) r.k=S.cards[0].n; filaSalva(z); }
+    else if(p.k==="p"){ r.pOk=true; if(+v>1){ r.tipo="Parcelado"; r.nparc=+v; r.modo="total"; filaSalva(z); } }
     else if(p.k==="k"){ r.k=v; filaSalva(z); } }
   FILA.g=null; filaAnda(); }
 function filaPula(){ const p=FILA.p; if(p.k==="d") return filaResp(today());
-  for(const z of p.g){ if(p.k==="v"||p.k==="q") z.ok=true; else if(p.k==="c") z.r.c=z.r.t==="in"?"Outras entradas":"Outros gastos"; else if(p.k==="f") z.r.fOk=true; else { z.r.f=""; z.r.fOk=true; filaSalva(z); } }
+  for(const z of p.g){ if(p.k==="v"||p.k==="q") z.ok=true; else if(p.k==="c") z.r.c=z.r.t==="in"?"Outras entradas":"Outros gastos"; else if(p.k==="f") z.r.fOk=true; else if(p.k==="p") z.r.pOk=true; else { z.r.f=""; z.r.fOk=true; filaSalva(z); } }
   FILA.g=null; filaAnda(); }
 document.addEventListener("click",e=>{ const f=e.target.closest("#fila"); if(!f||!FILA) return; if(e.target.closest("form")&&!e.target.closest("[data-fl]")) return; e.stopImmediatePropagation(); const b=e.target.closest("button"); if(!b) return; const v=b.dataset.fl;
   if(b.dataset.flp) return filaPula();
-  if(b.dataset.flx){ FILA.p.k==="d"?FILA.solD=true:FILA.solF=true; return filaAnda(); }
+  if(b.dataset.flx){ FILA.p.k==="d"?FILA.solD=true:FILA.p.k==="p"?FILA.solP=true:FILA.solF=true; return filaAnda(); }
   if(v===undefined) return;
   if(FILA.p.k==="c"&&v.startsWith("g:")){ const g=v.slice(2), l=g&&g!=="*"?subsDe(FILA.p.g[0].r.t,g):[]; if(l.length===1) return filaResp(l[0]); FILA.g=g||null; return filaTela(); }
   filaResp(v); },true);
@@ -3282,7 +3293,7 @@ document.addEventListener("submit", e=>{
   const fm = (f.id||"").match(/^form-(in|out)$/);
   if(fm || (f.id==="sheetForm" && SHEET && SHEET.kind==="tx")){
     const p = fm ? fm[1] : "e", d = readForm(p, draftOf(p)), err = document.getElementById(p+"-err");
-    const msg = criaTudo(p) || validate(d, !fm);
+    const msg = criaTudo(p) || validate(d, !fm&&d.gr);
     if(msg){ err.textContent = msg; err.hidden = false; err.scrollIntoView({block:"center",behavior:"smooth"}); return; }
     if(fm){
       const list = buildTxs(d); S.tx.push(...list); S.last = list[0].r; save();
@@ -3295,6 +3306,7 @@ document.addEventListener("submit", e=>{
       if(x.c!==d.c && d.hasObs && d.o.trim()) learnCat(x.t, d.o, d.c);
       if(x.d!==d.venc) delete x.h;
       Object.assign(x, { c:d.c, o: d.hasObs ? d.o.trim() : "", v:Math.round(toNumber(d.v)*100)/100, f:d.f, k: isCred ? d.k : "", a: isCred ? null : d.a||null, d:d.venc, p: isCred ? d.venc : d.pag });
+      if(!x.g&&!d.gr&&d.tipo!=="Único"){ const L=buildTxs(d); if(L.length>1){ Object.assign(x,{v:L[0].v,tp:d.tipo,g:L[0].g,pi:1,pn:L.length}); S.tx.push(...L.slice(1).map(y=>Object.assign(y,{r:x.r||y.r}))); } } // a compra única vira parcelada: esta é a 1ª parcela
       save(); SHEET=null; renderSheet(); keep(render); toast("Lançamento atualizado");
     }
     return;
