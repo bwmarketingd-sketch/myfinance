@@ -752,6 +752,23 @@ h2{letter-spacing:-.02em}.num,.hero .n,.big2,.kv,.kpi .v{font-variant-numeric:ta
 .wrow[data-wopen] .wv::after,.wrow[data-wopen]>.wt:last-child b::after{content:"";display:inline-block;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 2px 3px 10px}.wrow[aria-expanded="true"] .wv::after,.wrow[aria-expanded="true"]>.wt:last-child b::after{transform:rotate(225deg);margin-bottom:0}
 </style>
 <style>
+/* 2.12.1: perguntas, última anotação e gastos antigos */
+#fila{z-index:190}
+.perg-c.fl{padding:20px;max-width:420px;max-height:88vh;max-height:88dvh;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.fl h2{margin:0;font-size:22px;outline:none}
+.fl-i{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:26vh;overflow:auto;border-radius:12px;background:var(--sunken)}
+.fl-i li{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:15px}.fl-i li+li{border-top:1px solid var(--line)}.fl-i span{min-width:0;overflow-wrap:anywhere}.perg-c .fl-i small{display:inline;margin:0;font-size:13px}.fl-i b{white-space:nowrap}
+.fl .pick button{min-height:50px;font-size:16px;flex:1 1 auto;color:var(--ink)}
+.fl-l{display:flex;gap:8px;margin:0}.fl-l .money,.fl-l input[type=date]{flex:1;min-width:0}.fl-l input[type=date]{min-height:50px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:0 12px;font:inherit;font-size:16px}
+.fl-b{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px}.fl-b .addlink:only-child{margin-left:auto}.fl .addlink{min-height:44px}
+.ulti{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 14px;color:var(--ink)}
+.ulti span{display:flex;justify-content:space-between;gap:12px;font-size:16px}.ulti span b:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ulti .num{white-space:nowrap}.ulti .in{color:var(--in)}.ulti .out{color:var(--out)}.ulti small{color:var(--muted);font-size:13px}
+.antg{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:4px 2px;color:var(--ink);min-height:44px}
+.antg i{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:background .2s}.antg i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.antg[aria-checked="true"] i{background:var(--accent)}.antg[aria-checked="true"] i::after{transform:translateX(18px)}
+.antg b{display:block;font-size:15px}.antg small{color:var(--muted);font-size:13px}
+.mic-i{margin:0;text-align:center;font-size:14px;color:var(--muted)}.mic-i.fim{color:var(--out);font-weight:700}
+.lembl{background:none;border:0;padding:8px;color:var(--accent);text-decoration:underline;text-underline-offset:3px;font-size:16px;font-weight:600;min-height:44px}
 /* tutorial */
 #tut{position:fixed;inset:0;z-index:999;touch-action:none}
 .tut-hl{position:fixed;border:2px solid var(--accent);border-radius:16px;box-shadow:0 0 0 200vmax rgba(3,7,14,.68);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s}
@@ -773,7 +790,7 @@ h2{letter-spacing:-.02em}.num,.hero .n,.big2,.kv,.kpi .v{font-variant-numeric:ta
 <script>
 (function(){
 "use strict";
-const VERSION = "2.12.0";
+const VERSION = "2.12.1";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -1029,7 +1046,7 @@ function formFields(d, p, edit){
     '<div class="field full subc" id="'+p+'-sub">'+subHTML2(d)+'</div>'+
     '<label class="field full"><span class="label">'+(isOut?"Como pagou":"Como recebeu")+'</span><select id="'+p+'-f">'+opt(formas,d.novaF?"":d.f,"Não informar")+'<option value="__nova"'+(d.novaF?" selected":"")+'>Outra (escrever)</option></select></label>'+caixa(d,p,"nf")+
     (isCred ? '<label class="field full"><span class="label">Cartão</span>'+(S.cards.length?'<select id="'+p+'-k">'+opt(cardNames,d.k)+'</select>':'')+'</label>'+(S.cards.length?'':'<button type="button" class="addlink red field full" data-goto="cartoes">+ Cadastrar cartão</button>')
-            : S.accounts.filter(a=>a.tipo!=="invest").length ? '<label class="field full"><span class="label">'+(isOut?"Descontar de alguma conta?":"Somar em alguma conta?")+'</span><select id="'+p+'-a"><option value=""'+(d.a||d.novaA?"":" selected")+'>Não, só anotar</option>'+accOptions(d.novaA?"":d.a,"Contas")+'<option value="__nova"'+(d.novaA?" selected":"")+'>Outra (escrever)</option></select><span class="helper" id="'+p+'-ah"></span></label>'+caixa(d,p,"na") : '<button type="button" class="addlink field full" data-goto="contas">+ Cadastrar conta (opcional)</button>')+
+            : edit&&d.a&&accById(d.a) ? '<label class="field full"><span class="label">'+(isOut?"Descontado de":"Somado em")+'</span><select id="'+p+'-a"><option value="">Nenhuma conta</option>'+accOptions(d.a,"Contas")+'</select><span class="helper" id="'+p+'-ah"></span></label>' : '')+
     '<label class="field full"><span class="label">'+(isCred?"Data da compra":"Data")+'</span><input id="'+p+'-venc" type="date" value="'+esc(d.venc)+'"></label>'+
     (isCred && cd && d.venc ? '<p class="helper" style="margin-top:-6px;grid-column:1/-1">Cai na fatura que vence em <b>'+fmtDMY(fatVenc(cd,fatKey(cd,d.venc)))+'</b>.</p>' : '')+
     '<details class="maisop" data-maisop="'+p+'"'+(d.more||d.tipo!=="Único"&&!edit||(edit&&d.o)?" open":"")+'><summary>Mais opções<small>'+esc(resumo)+'</small></summary><div class="fgrid">'+tipoBlock+
@@ -1339,7 +1356,7 @@ function viewCarteira(){
       (C.length?'<div class="s wfat"><span>Faturas a pagar<b class="num">− '+money(deb)+'</b></span><span>Sobra depois dos cartões<b class="num">'+money(tot-deb)+'</b></span></div>':'')+'</div>'+
     '<div class="wbts"><button type="button" class="btn" data-wadd="1">+ Adicionar</button>'+(S.accounts.length>1?'<button type="button" class="btn ghost" data-newtr="1">Transferir</button>':'')+'</div>'+
     (temPJ?'<div class="seg" role="group" aria-label="Pessoal ou empresa">'+[["","Tudo"],["pf","Pessoal (PF)"],["pj","Empresa (PJ)"]].map(([k,l])=>'<button type="button" data-wf="'+k+'" aria-pressed="'+((UI.wf||"")===k)+'">'+l+'</button>').join("")+'</div>':'')+
-    (vazio?'<div class="pc"><div class="empty">Sua carteira está vazia. Toque em <b>Adicionar</b> para colocar um banco, uma caixinha, um cartão ou o dinheiro que está com você.</div></div>':'<p class="wnote">O saldo só muda quando você edita, transfere ou escolhe a conta em um lançamento.</p>')+
+    (vazio?'<div class="pc"><div class="empty">Sua carteira está vazia. Toque em <b>Adicionar</b> para colocar um banco, uma caixinha, um cartão ou o dinheiro que está com você.</div></div>':'<p class="wnote">Os gastos não mexem no saldo. Ele só muda quando você edita ou transfere.</p>')+
     bloco("Bancos e caixinhas",grupos.length>1?money(total(A.filter(a=>["conta","salario","poupanca","invest"].includes(a.tipo)))):"",grupos.map(([k,l])=>l.length===1?'<div class="wg">'+wRow(l[0],true)+'</div>':'<div class="wg"><div class="wgh">'+marca(k)+'<span class="wt"><b>'+esc(k)+'</b><small>'+bancoTipo(k)+'</small></span><b class="num wv">'+money(total(l.filter(a=>a.tipo!=="vale")))+'</b></div>'+l.sort((a,b)=>Object.keys(KINDS).indexOf(kindOf(a))-Object.keys(KINDS).indexOf(kindOf(b))).map(a=>wRow(a)).join("")+'</div>').join(""))+
     bloco("Dinheiro em espécie","",esp.length?'<div class="wg">'+esp.map(a=>wRow(a,true)).join("")+'</div>':"")+
     bloco("Cartões de crédito",C.length>1?money(deb):"",C.map(wCard).join(""))+
@@ -1824,8 +1841,8 @@ function renderSheet(){
     const cd = cardBy(d.k), f = cd ? cardFatura(cd, d.fk) : null;
     root.innerHTML = sheetShell("Pagar fatura "+d.k,
       (f?'<div class="pat num"><div>Fatura de '+MESES[+d.fk.slice(5,7)-1].toLowerCase()+'<b>'+money(f.total)+'</b></div><div>Já pago<b>'+money(f.paid - (SHEET.id?toNumber(d.v)||0:0))+'</b></div><div>Vence<b>'+fmtDM(f.venc)+'</b></div></div>':'')+
-      '<p class="hint0">O pagamento da fatura não conta como gasto, porque as compras já foram lançadas. Se quiser tirar do saldo, escolha a conta.</p><div class="fgrid">'+
-      '<label class="field full"><span class="label">Descontar de alguma conta?</span><select id="f-a">'+semConta(d.a,"Não, só marcar como paga")+accOptions(d.a,"Contas")+'</select></label>'+
+      '<p class="hint0">O pagamento da fatura não conta como gasto, porque as compras já foram lançadas. O saldo do banco você atualiza na Carteira.</p><div class="fgrid">'+
+      (SHEET.id&&d.a?'<label class="field full"><span class="label">Descontado de</span><select id="f-a">'+semConta(d.a,"Nenhuma conta")+accOptions(d.a,"Contas")+'</select></label>':'')+
       moneyField("f-v", d.v, "Valor pago")+
       '<label class="field full"><span class="label">Data do pagamento'+REQ+'</span><input id="f-d" type="date" value="'+esc(d.d)+'"></label></div>', {save: SHEET.id?"Salvar alterações":"Registrar pagamento"});
   } else if(SHEET.kind==="inv"){
@@ -1998,7 +2015,7 @@ function novaFrase(){
   const per = h<5?"madrugada":h<12?"manha":h<18?"tarde":"noite";
   let f = festaDe(dt);
   if(!f){ const pool = Math.random()<.45 ? PERIODO[per] : per==="madrugada" ? GERAL : GERAL.concat(DIASEM[dt.getDay()]); do f=pool[Math.floor(Math.random()*pool.length)]; while(f===HOME.raw && pool.length>1); }
-  HOME.raw=f; HOME.frase=f.replace("{n}", nome?", "+nome:"");
+  const lb=lembrete(); HOME.lemb=!!lb; if(lb) f=lb; HOME.raw=f; HOME.frase=f.replace("{n}", nome?", "+nome:"");
 }
 
 /* ======================= INÍCIO: ENTENDER A FRASE ======================= */
@@ -2058,7 +2075,7 @@ function arrumaFala(s){
   return s;
 }
 function arrumaValor(s){ // já com números
-  s=s.replace(/(\d)\s+,\s?(\d{2})(?!\d)/g,"$1,$2").replace(/(\d),\s+(\d0)(?!\d)(?=\s|$)/g,"$1,$2");
+  s=s.replace(/(\d)\s+,\s?(\d{2})(?!\d)/g,"$1,$2").replace(/(dias?\s+)?(\d+),\s+(\d0)(?!\d)(?=\s|$)/gi,(m,d,x,y)=>d?m:x+","+y);
   if(!findAmts(deac(s).replace(/\d{1,2}:\d{2}/g," ")).length) s=s.replace(/(^|\s)([aà]s\s+)?(\d{1,3}):(\d{2})(?!\d)(?!\s*(?:horas?|da (?:manh|tard|noit)))/gi,(m,a,h,x,y)=>h?m:a+x+","+y+" reais"); // "deu 8:45" é preço
   s=s.replace(/(\d)\s+(?:mangos?|pratas?|dilmas?|temers?|mirr?[eé]is|merr[eé]is|cruzeiros?|paus?|contos?|pilas?|realzinhos?)(?=[\s,.]|$)/gi,"$1 reais").replace(/(\d+)\s+rea(?:is|l)\s+e\s+mei[oa](?=[\s,.]|$)/gi,"$1,50 reais");
   return s.replace(/(?:r\$\s*)?\d[\d.,]*(?:\s+rea(?:is|l))?[\s,]+(?:n[aã]o|quer dizer|ali[aá]s|ou melhor|digo|pera[ií]?|errei|na verdade)(?:[\s,]+(?:foi|foram|na verdade|quer dizer|s[aã]o))*[\s,]+(?=(?:r\$\s*)?\d)/gi,""); // "50, não, 60"
@@ -2067,7 +2084,7 @@ const GIRIAS={out:{"Lanche e fast food":"rango|podrao|dogao|cachorro quente|x tu
 for(const t in GIRIAS) for(const c in GIRIAS[t]) KW[t][c]=(KW[t][c]?KW[t][c]+"|":"")+GIRIAS[t][c];
 let VOCAB=null;
 function catParecida(t,n,cats){ // última tentativa: palavra escrita ou ouvida errado
-  if(!VOCAB){ VOCAB={}; for(const y of ["in","out"]) VOCAB[y]=KWL[y].filter(([k])=>/^[a-z]{4,}$/.test(k)).map(([k,c])=>[som(k),c]); }
+  if(!VOCAB){ VOCAB={}; for(const y of ["in","out"]) VOCAB[y]=KWL[y].filter(([k])=>/^[a-z]{4,}$/.test(k)&&!NOVAS.has(k)).map(([k,c])=>[som(k),c]); }
   let best=null,bd=9; for(const w of n.split(/[^a-z]+/)){ if(w.length<4||STOPW.has(w)||VERBOS.includes(w)) continue; const s=som(w), mx=w.length>=10?2:w.length>=6?1:0; for(const [k,c] of VOCAB[t]) if(cats.includes(c)){ const d=s===k?0:mx&&k.length>=5?lev(s,k,mx):9; if(d<=mx&&d<bd){ bd=d; best=c; } } }
   return best;
 }
@@ -2119,17 +2136,135 @@ const SUBKW={
 "Preservativo e íntimos":"camisinha|camisinhas|preservativo|preservativos|lubrificante|teste de gravidez",
 "Curativos e primeiros socorros":"curativo|band aid|band-aid|gaze|esparadrapo|merthiolate|alcool em gel|termometro|seringa|agua oxigenada"};
 for(const c in SUBKW){ const W=new Set(SUBKW[c].split("|")); for(const k in KW.out) if(k!==c) KW.out[k]=KW.out[k].split("|").filter(w=>w&&!W.has(w)).join("|"); KW.out[c]=(KW.out[c]?KW.out[c]+"|":"")+SUBKW[c]; }
+/* 2.12.1: marcas, lojas, itens e gírias */
+const MAIS={out:{
+"Compras online":"shopee|mercado livre|mercadolivre|meli|amazon|shein|aliexpress|ali express|magalu|magazine luiza|temu|americanas|submarino|casas bahia|ponto frio|kabum|olx|enjoei|netshoes|dafiti|zattini|tiktok shop|wish|terabyte|pichau|privalia|etsy|ebay|compra online|compra pela internet|comprei na internet|comprei online",
+"Supermercado":"atacarejo|sams club|sam's club|makro|max atacadista|mart minas|supernosso|super nosso|verdemar|pao de acucar|minuto pao de acucar|big bompreco|bompreco|zaffari|angeloni|savegnago|prezunic|dia supermercado|tenda atacado|spani|roldao|fort atacadista|mineirao atacarejo|apoio mineiro|hipermercado|hiper|emporio|armazem|quitanda|conveniencia|supermercadinho|compra de mes|compras da semana|despensa|feira do mes",
+"Arroz, feijão e básicos":"lasanha pronta|espaguete|farofa|leite de coco|caldo de carne|caldo de galinha|tapioca de goma|goma de tapioca|flocao|cuscuz|fermento|canjica|soja|colorau|oregano|pimenta do reino|shoyu|molho de tomate|molho shoyu|ovos caipiras|adocante|pao de alho|macarrao instantaneo|feijao preto|feijao carioca|nissin|knorr|sazon|oleo de coco",
+"Leite, queijo e frios":"leite integral|leite desnatado|queijo minas|queijo prato|catupiry|cream cheese|coalhada|ricota|salaminho|blanquet|chester|yakult|leite fermentado|parmesao|polenguinho",
+"Doces e supérfluos":"nutella|kit kat|trident|halls|oreo|trakinas|negresco|sonho de valsa|ouro branco|lacta|garoto|cacau show|kopenhagen|doceria|docinho|salgadinho de pacote|doritos|ruffles|cheetos|pringles|fandangos|bolo pronto|cocada|mousse|bala fini|fini|wafer|torrone",
+"Sucos, refrigerantes e bebidas":"suco de laranja|del valle|kapo|toddynho|gatorade|powerade|h2oh|agua com gas|agua sem gas|fardo de agua|pepsi|fanta|sprite|sukita|dolly|refrigerantes|soda",
+"Feira e hortifruti":"mandioquinha|baroa|batata baroa|couve de bruxelas|nabo|rabanete|milho verde|salada|temperos frescos|hortela|manjericao|caqui|jabuticaba|acerola|figo|pitaya|melao|ovos da feira|feira livre|feirinha|verdureiro|ceasa|quiabo|moranga",
+"Açougue":"carne de sol|carne seca|charque|filezinho|file mignon|mignon|ancho|bife ancho|contra-file|linguica toscana|frango assado|frango inteiro|moela|coracao de frango|costelinha|hamburguer congelado|carne para churrasco|swift|friboi|peixe fresco|salmao|merluza|cacao|casa de carnes|boutique de carnes",
+"Padaria":"paozinho|pao integral|biscoito de queijo|bisnaguinha|salgados da padaria|pao doce|baguete|bolo de pote",
+"Higiene pessoal":"sabonete liquido|colgate|oral b|rexona|nivea|lamina de barbear|prestobarba|papel higienico neve|always|intimus|escova dental|antisseptico bucal|perfex",
+"Produtos de limpeza":"pinho sol|cif|ajax|limpol|sabao em barra|limpador|limpa vidro|limpa vidros|vanish|comfort|downy|ariel|brilhante|tira manchas|agua sanitaria|pa de lixo|flanela|luva de limpeza|naftalina|odorizador|bom ar|raid|sbp|baygon",
+"Restaurante":"outback|madero|coco bambu|giraffas|spoleto|bar e restaurante|comida mineira|comida a quilo|comida por quilo|a la carte|cantina|trattoria|temaki|temakeria|yakisoba|comida chinesa|china in box|galeto|peixada|moqueca|parrilla|marmitinha|refeicao|executivo|bandejao|almocinho|jantinha|comi fora|sushi bar",
+"Lanche e fast food":"mc|mequi|mc lanche|big mac|kfc|popeyes|giraffa|dominos|domino's|pizza hut|habib's|bob's|ragazzo|madeiro burger|burgueria|hamburgueria|hamburguesa|sanduba|batatinha|crepioca|pastelzinho|dogueria|podrao|acaizeiro|sorveteria|gelateria|gelato|chiquinho sorvetes|oakberry|churrasquinho|espetao|caldo de cana|garapa|pamonha|cuscuz recheado|tapiocaria|salgaderia|lanche da tarde|merenda|bolinho|bolinho de bacalhau|coxinhas|pao com linguica|x salada|x bacon|x-tudo|x-salada|x-bacon|xis",
+"Delivery e iFood":"rappi|ze delivery|aiqfome|ai que fome|uber eats|99food|99 food|entrega de comida|pedido de comida|pedi comida|entregador|taxa de entrega",
+"Bar e bebidas":"budweiser|stella artois|antarctica|amstel|eisenbahn|spaten|itaipava|petra|puro malte|long neck|longneck|fardo de cerveja|caixa de cerveja|caixinha de cerveja|smirnoff|absolut|johnnie walker|jack daniels|red label|white horse|catuaba|jurupinga|askov|velho barreiro|drink|drinks|happy hour|adega|distribuidora de bebidas|choperia|pub|cervejaria|petisco de bar|breja gelada|cervejinha|loira gelada|chopinho|saideira|birinaite",
+"Café e cafeteria":"cafe da manha fora|cafe com leite|espresso|latte|mocha|frappuccino|cafe da tarde|california coffee|cheirin bao",
+"Farmácia e remédios":"ultrafarma|drogaria araujo|araujo|panvel|sao joao farmacia|farmacias sao joao|drogaria sao paulo|onofre|farmacia indiana|dorflex|sonrisal|alka seltzer|tadala|tadalafila|viagra|cialis|roacutan|ritalina|venvanse|rivotril|sertralina|fluoxetina|escitalopram|clonazepam|prednisona|dexametasona|ivermectina|albendazol|annita|buclina|dipirona gotas|tylex|tramadol|toragesic|cicatricure|minancora|gelol|salonpas|emplastro|bombinha|aerolin|berotec|antiinflamatorio|generico|remedio de pressao|manipulacao|farmacia de manipulacao|melatonina",
+"Vitaminas":"vitamina b12|vitamina b|colageno|magnesio|zinco|lavitan|calcio|biotina|ferro em comprimido",
+"Fraldas e lenços":"pampers|huggies|fralda geriatrica|babysec|mamypoko",
+"Preservativo e íntimos":"jontex|olla|prudence|k-y|absorvente interno|pilula do dia seguinte",
+"Curativos e primeiros socorros":"soro para curativo|atadura|agua boricada|kit primeiros socorros|muleta|povidine",
+"Aluguel":"aluguel da casa|aluguel do ap|aluguel do apartamento|quitinete|kitnet|imobiliaria",
+"Condomínio":"taxa de condominio|condominio do predio",
+"Financiamento do imóvel":"parcela da casa|parcela do apartamento|minha casa minha vida|prestacao do apartamento|parcela do lote|parcela do terreno",
+"Conta de luz":"energisa|cpfl|equatorial|neoenergia|coelba|celpe|cosern|eletropaulo|edp|celesc|rge|padrao de luz|boleto da luz|energia eletrica",
+"Conta de água":"saae|cedae|sanepar|corsan|embasa|caesb|cagece|casan|compesa|agua e esgoto|conta da agua|boleto da agua|paguei a agua",
+"Gás de cozinha":"ultragaz|liquigas|supergasbras|nacional gas|gas encanado|comgas|vale gas",
+"Internet":"provedor|banda larga|starlink|internet de casa|vivo fibra|claro net|net virtua|oi fibra|brisanet|modem|plano de internet|algar",
+"Telefone e celular":"vivo|tim|oi movel|claro movel|nextel|celular pre pago|recarga de celular|credito para celular|chip novo|plano de celular|conta da vivo|conta da tim|conta da claro|conta do telefone",
+"TV por assinatura":"claro tv|directv|iptv|tv box|gatonet",
+"Diarista e faxina":"passadeira|empregada|empregada domestica|lavadeira|lavanderia|limpeza da casa|faxininha",
+"Seguro residencial":"seguro da casa|seguro residencial",
+"Manutenção e reparos da casa":"marido de aluguel|desentupidor|desentupidora|vidraceiro|serralheiro|marceneiro|jardineiro|dedetizadora|limpeza de caixa d'agua|caixa dagua|bucha e parafuso|extensao eletrica|disjuntor|fio eletrico|super bonder|silicone|veda rosca|sifao|registro de agua|dobradica|macaneta|trinco|cadeado|copia de chave",
+"Reforma e construção":"leroy merlin|leroy|telhanorte|casa de construcao|material para obra|drywall|gesseiro|pintor|azulejo|azulejista|laje|concreto|concreteira|betoneira|suvinil|coral tintas|serra circular|lixa|massa pva|servente|caixa de luz|conduite|tubo pvc|cacamba|cacamba de entulho",
+"Móveis e decoração":"tok stok|tok&stok|mobly|madeira madeira|madeiramadeira|camicado|havan|ortobom|poltrona|criado mudo|comoda|sapateira|escrivaninha|cadeira gamer|luminaria|abajur|jogo de cama|jogo de panela|jogo de copos|tupperware|vasilha|garrafinha|squeeze|varal|cabide|persiana|papel de parede|utilidades|loja de 10|loja de utilidades|artesanato",
+"Eletrodomésticos e eletrônicos":"informatica|limpeza de computador|limpeza do computador|limpeza de hardware|hardware|formatacao|formatar computador|conserto do computador|conserto de celular|conserto do celular|assistencia tecnica|troca de tela|tela do celular|placa de video|memoria ram|processador|placa mae|fonte do computador|gabinete|cooler|webcam|headset|headphone|airpods|alexa|echo dot|chromecast|fire stick|samsung|motorola|xiaomi|lg|sony|jbl|philco|mondial|electrolux|brastemp|britania|cafeteira|torradeira|purificador|bebedouro|freezer|cooktop|forno eletrico|coifa|lava loucas|lava e seca|secadora|panela eletrica|panela de pressao eletrica|chapinha|secador de cabelo|barbeador eletrico|aquecedor|umidificador|cabo hdmi|adaptador|cartao de memoria|carregador portatil|power bank|controle remoto|antena|drone|suporte de celular|eletronicos|fast shop",
+"Combustível":"shell|ipiranga|petrobras|posto br|posto shell|posto ipiranga|ale combustivel|gasolina aditivada|gasolina comum|completei o tanque|enchi tanque|botei gasolina|coloquei gasolina|gasosa|combustivel da moto|arla|galao de gasolina",
+"Transporte público":"rodoviaria|passagem de onibus|bilhete unico|vale transporte|lotacao|brt|vlt|barca|balsa|gontijo|itapemirim|cometa|buser|clickbus|passagem rodoviaria|circular",
+"Uber, 99 e táxi":"uber moto|99 moto|99moto|99 taxi|cabify|blablacar|carona|corrida de aplicativo|motorista de aplicativo|motoboy",
+"Estacionamento":"estapar|valet|vaga de garagem|garagem|parquimetro|faixa azul",
+"Pedágio":"sem parar|veloe|conectcar|move mais|tag do carro",
+"Manutenção do veículo":"lampada do carro|lampada do farol|vela de ignicao|troca de pneu|pneu furado|kit relacao|carburador|bico injetor|injecao eletronica|motor de arranque|alternador|bateria moura|moura|cabo de embreagem|manete|capacete|bau da moto|retifica|funilaria|pintura do carro|som do carro|insulfilm|pelicula do carro|lanternagem|geometria|michelin|pirelli|bridgestone|oleo mobil|lubrificante do carro|oficina mecanica|loja de moto|pecas do carro|peca do carro|peca da moto|pecas da moto",
+"IPVA e licenciamento":"detran|emplacamento|transferencia do carro|transferencia da moto|taxa do detran|dpvat|vistoria|despachante",
+"Multas":"multa de transito|radar|multas",
+"Seguro do veículo":"azul seguros|porto seguro|tokio marine|allianz|youse|seguro da moto|protecao veicular|seguradora|apvs",
+"Financiamento do veículo":"parcela da moto|prestacao da moto|financiamento da moto|consorcio da moto|consorcio do carro",
+"Lavagem do carro":"lavagem da moto|lavei a moto|lava rapido|lava-rapido|polimento|higienizacao do carro",
+"Plano de saúde":"hapvida|amil|bradesco saude|sulamerica|notredame|cartao de todos|plano odontologico|convenio medico|prevent senior|assim saude",
+"Consultas médicas":"doutor|doutora|clinica|oftalmologista|urologista|endocrinologista|neurologista|gastro|otorrino|psiquiatra|clinico geral|pronto socorro|hospital|quiropraxia|quiropraxista|osteopata|acupuntura|fono|fonoaudiologa|cirurgia|doutor consulta|vacina|vacinas",
+"Exames":"hemograma|eletrocardiograma|endoscopia|colonoscopia|mamografia|radiografia|ultrassonografia|hermes pardini|biopsia|exame admissional",
+"Dentista":"clareamento|manutencao do aparelho|odontologia|odonto|dente|implante|protese dentaria|siso|ortodontista|restauracao do dente|sorridents|oral sin",
+"Terapia e psicólogo":"psicoterapia|psicanalista|terapeuta|sessao de terapia",
+"Óculos e lentes":"lente de contato|armacao|otica diniz|oticas|chilli beans|oculos de grau",
+"Escola":"mensalidade da escola|mensalidade do colegio|matricula da escola|uniforme escolar|transporte escolar|van escolar|excursao da escola|formatura",
+"Faculdade":"mensalidade da faculdade|unopar|anhanguera|uninter|unip|puc|pos graduacao|mba|fies|tcc|vestibular|enem|mensalidade da facul",
+"Cursos":"cursinho|udemy|hotmart|alura|senac|senai|workshop|mentoria|treinamento|curso online|autoescola|auto escola|palestra|infoproduto|kiwify|rocketseat",
+"Idiomas":"wizard|ccaa|cultura inglesa|fisk|cna|duolingo|aula de ingles",
+"Livros e material escolar":"livraria|kindle|ebook|e-book|kalunga|mochila escolar|canetinha|lapis de cor|cartolina|grampeador|papel a4|resma|marca texto|plastificacao|grafica|estante virtual",
+"Bebê (fraldas, enxoval)":"berco|bebe conforto|body de bebe|nan|aptamil|mucilon|banheira de bebe|cha de bebe|cha de fralda|babador",
+"Crianças (roupas, brinquedos)":"ri happy|barbie|hot wheels|lego|pelucia|ursinho|bicicleta infantil|patinete|massinha|playground|buffet infantil|festa infantil|parquinho|brinquedoteca|recreacao",
+"Creche e babá":"baba|bercario|cuidadora|escolinha|hotelzinho",
+"Roupas":"renner|riachuelo|marisa|zara|hering|pernambucanas|torra torra|besni|lojas avenida|lacoste|insider|cropped|camisola|robe|meia calca|camisetas|blusinha|calca jeans|macacao|sobretudo|roupa de frio|roupa intima|lingerie|intimissimi|roupinha|loja de roupa|brecho|ajuste de roupa|alfaiate|modista",
+"Calçados":"nike|adidas|olympikus|mizuno|all star|converse|asics|new balance|arezzo|melissa|crocs|usaflex|botina|coturno|tamanco|sapataria|centauro|conserto de sapato|sapateiro|palmilha|cadarco",
+"Acessórios e bijuterias":"pandora|vivara|semi joia|semijoia|alianca|colarzinho|tiara|presilha|prendedor de cabelo|necessaire|mala|mala de viagem|guarda chuva|guarda-chuva|relojoaria|bateria do relogio|joalheria|carteira de couro|pochete|piercing",
+"Salão e barbearia":"barber|cabeleleiro|cabeleleira|corte masculino|mechas|botox capilar|alisamento|selagem|design de sobrancelha|extensao de cilios|unha em gel|esmalteria|manicure e pedicure|spa|massagem|massagista|limpeza de pele|estetica|esteticista|bronzeamento|depilacao a laser|tatuagem|tatuador|tattoo|micropigmentacao|nevou|na regua",
+"Cosméticos e perfumaria":"o boticario|sephora|ruby rose|vult|quem disse berenice|jequiti|hinode|base de rosto|po compacto|gloss|delineador|corretivo|serum|principia|creamy|la roche|vichy|cetaphil|oleo corporal|mascara capilar|wella|pantene|elseve|salon line|skala|kerastase|perfumaria|esmaltes|creme hidratante|pomada de cabelo|minoxidil",
+"Academia":"smart fit|smartfit|bluefit|selfit|gympass|wellhub|totalpass|total pass|mensalidade da academia|personal trainer|funcional|yoga|ioga|jiu jitsu|muay thai|karate|judo|boxe|zumba|aula de danca|hidroginastica",
+"Suplementos":"whey protein|growth|integralmedica|max titanium|creatina|dux|termogenico|glutamina|cafeina|pasta de amendoim|hiper calorico|massa gainer|pre-treino",
+"Esportes":"society|aluguel de quadra|campo society|beach tennis|futevolei|corrida de rua|inscricao da corrida|chuteiras|luva de goleiro|raquete|bicicleta|bike|surf|skate|patins|pesca|vara de pesca|anzol|decathlon|escolinha de futebol|sinuca|boliche|time de futebol",
+"Cinema, shows e eventos":"cinemark|cinepolis|kinoplex|sympla|ingresso.com|ingressos|ticketmaster|eventim|balada|boate|festival|rodeio|exposicao|sertanejo|camarote|open bar|carnaval|abada|micareta|circo|stand up|pipoca do cinema|formatura da|festa junina|quermesse|churras",
+"Viagens":"latam|gol linhas|azul linhas|decolar|123 milhas|cvc|maxmilhas|passagem de aviao|passagens aereas|bagagem|aluguel de carro|localiza|pacote de viagem|excursao|cruzeiro|seguro viagem|roteiro|praia|viajar",
+"Hospedagem":"booking|hostel|resort|chale|diaria do hotel|diaria da pousada|camping|motel|hoteis.com|trivago",
+"Passeios":"zoologico|museu|aquario|parque aquatico|clube|piscina|trem turistico|teleferico|cachoeira|passeio de barco|lancha|cavalgada|trenzinho|tirolesa|beto carrero|hopi hari",
+"Jogos e videogame":"ps5|ps4|psn|playstation plus|ps plus|game pass|gamepass|nintendo|roblox|robux|free fire|diamante do free fire|fortnite|v-bucks|valorant|league of legends|riot|gift card|epic games|jogo de ps4|jogo de ps5|jogo de celular|mu online|warcraft|blizzard|controle do ps4|controle do ps5|lan house|minecraft",
+"Hobbies":"action figure|miniatura|quebra-cabeca|baralho|jogo de tabuleiro|croche|linha de croche|tinta de quadro|aquarela|camera fotografica|fotografia|revelacao de foto|figurinha|album da copa|plantas|suculenta",
+"Música e instrumentos":"prato de bateria|pele de bateria|pedal de guitarra|encordoamento|palheta de violao|cabo de guitarra|cabo p10|microfone|pedestal|amplificador|caixa amplificada|teclado musical|cavaquinho|ukulele|contrabaixo|aula de violao|aula de musica|aula de bateria|ensaio|estudio de ensaio|case da bateria|chimbal|mesa de som|luthier|zildjian|sabian|krest|odery",
+"Streaming (Netflix, Spotify...)":"amazon prime|disney plus|hbo max|max streaming|apple tv|apple music|deezer|youtube premium|paramount|star plus|crunchyroll|premiere|telecine|mubi|tidal|globo play|dazn|twitch",
+"Apps e assinaturas":"gpt|chat gpt|gemini|midjourney|adobe|photoshop|google one|google drive|dropbox|office 365|microsoft 365|onedrive|notion|hospedagem de site|hostinger|hostgator|locaweb|registro.br|registro br|vps|n8n|manychat|rd station|elementor|envato|freepik|antivirus|vpn|tinder|bumble|play store|app store|apple|cursor|github|vercel|eleven labs|elevenlabs|zapier|trello|meta ads|google ads|facebook ads|anuncio|anuncios|impulsionar|trafego pago",
+"Presentes":"presente de aniversario|presente de natal|amigo secreto|amigo oculto|cha de panela|lista de casamento|floricultura|flores para|lembranca|presente do dia das maes|presente dos namorados|cesta de natal|vaquinha",
+"Doações e dízimo":"campanha da igreja|vicentinos|oferta da igreja|dizimos|ajuda para|caridade|missa|vela da igreja|rifa da igreja|contribuicao da igreja|apae",
+"Ração e pet shop":"petz|cobasi|petlove|royal canin|pedigree|whiskas|dog chow|sache do gato|tapete higienico|casinha do cachorro|bravecto|nexgard|simparic|banho e tosa|aquarismo|peixe do aquario|passarinho|alpiste|milho das galinhas|racao das galinhas|cachorra|filhote|osso do cachorro|agropecuaria",
+"Veterinário":"castracao|vacina do cachorro|vacina do gato|clinica veterinaria|consulta do cachorro|consulta do gato|remedio do cachorro|remedio do gato",
+"Empréstimo":"parcela do emprestimo|consignado|crediario|agiota|renegociacao|serasa|quitacao|divida|dividas",
+"Juros e tarifas bancárias":"cheque especial|taxa de manutencao|tarifa bancaria|iof|juros do cartao|taxa da maquininha|maquininha|taxa do pix|cesta de servicos",
+"Anuidade de cartão":"anuidade do cartao",
+"Impostos e taxas":"gps|irpf|carne leao|taxa de lixo|taxa da prefeitura|prefeitura|alvara|nota fiscal|iss|guia do mei|das mei|honorarios|advogado|advogada|contadora",
+"Seguro de vida":"seguro funeral|plano funerario|funeraria",
+"Previdência privada":"pgbl|vgbl",
+"Pensão alimentícia":"pensao do filho|pensao da filha|pensao alimenticia",
+"Loterias e apostas":"betano|bet365|sportingbet|pixbet|superbet|blaze|esporte da sorte|loterica|mega da virada|dupla sena|timemania|cassino|jogo de azar|aviaozinho|fortune tiger|poker|telesena|tele sena",
+"Cartório e documentos":"reconhecimento de firma|autenticacao|certidao|segunda via|foto 3x4|correios|sedex|frete|carteira de motorista|renovacao da cnh|titulo de eleitor"},in:{
+"Salário":"meu salario|caiu o salario|pagamento da empresa|quinto dia util|ordenado|soldo|contra cheque",
+"Adiantamento (vale)":"adiantamento do salario|quinzena",
+"13º salário":"decimo terceiro salario|13 salario|primeira parcela do decimo|segunda parcela do decimo",
+"Comissão":"comissoes|comissao de venda",
+"Bônus e PLR":"bonificacao|participacao nos lucros|gratificacao|gorjeta|caixinha do garcom",
+"Freelance e bicos":"freelancer|servico extra|diarias|corridas|corrida do uber|entregas|bico de garcom|extra que fiz|trampinho|corre",
+"Serviços prestados":"clientes|contrato|gestao de trafego|social media|site|landing page|edicao de video|logomarca|identidade visual|manutencao que fiz|conserto que fiz|consulta que fiz|honorarios|job|jobs|mensalidade do cliente|fee|pagamento do cliente|agencia",
+"Cachê e apresentações":"cache da banda|show da banda|apresentacao da banda|toquei|cache do show",
+"Venda de itens":"vendi no olx|vendi na olx|vendi no marketplace|venda online|vendas|marketplace|enjoei",
+"Aluguel recebido":"inquilino|aluguel que recebi",
+"Rendimentos de investimentos":"rendimento da caixinha|rendimento do nubank|rendimentos|cdb|tesouro direto|poupanca rendeu|lucro",
+"Dividendos":"dividendos|jcp|fii|fundos imobiliarios",
+"Cashback":"meliuz|ame digital|dinheiro de volta|pontos do cartao|milhas",
+"Prêmios":"ganhei na loteria|ganhei na rifa|ganhei no bicho|ganhei no bolao|ganhei na aposta|saque da bet",
+"Aposentadoria e INSS":"aposentado|beneficio do inss|bpc|loas",
+"Pensão recebida":"pensao da minha filha|pensao do meu filho",
+"Benefício do governo":"pe de meia|auxilio brasil|vale gas|pis|pasep|abono salarial|auxilio doenca|salario maternidade|bolsa atleta|bolsa de estudo",
+"Restituição do Imposto de Renda":"restituicao do imposto|restituicao do ir",
+"Reembolso":"reembolsou|me devolveu|devolveram|estornaram|estornou|ressarcimento|racha da conta",
+"Presente recebido":"mesada|dinheiro do meu pai|dinheiro da minha mae|minha mae me deu|meu pai me deu|minha avo me deu|meu avo me deu",
+"Transferência recebida":"me transferiu|ted recebida|deposito"}};
+const NOVAS=new Set(); for(const t in MAIS){ const tem=new Set(Object.values(KW[t]).flatMap(z=>z.split("|"))); for(const c in MAIS[t]){ const l=MAIS[t][c].split("|").filter(w=>!tem.has(w)&&tem.add(w)); l.forEach(w=>NOVAS.add(w)); KW[t][c]=(KW[t][c]?KW[t][c]+"|":"")+l.join("|"); } }
 const KWL = {}; for(const t of ["in","out"]) KWL[t] = Object.entries(KW[t]).flatMap(([c,s])=>s.split("|").filter(Boolean).map(k=>[k,c])).sort((a,b)=>b[0].length-a[0].length);
 const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const hasW = (n,k) => new RegExp("(^|[^a-z0-9])"+rxEsc(k)+"(?![a-z0-9])").test(n);
 const STOPW = new Set("para pela pelo com sem uma uns umas esse essa este esta isso aqui casa loja minha meus minhas todos total geral compra compras pagamento conta banco show".split(" "));
 const sigWords = s => deac(s).split(/[^a-z0-9]+/).filter(w=>w.length>=4 && !STOPW.has(w) && !/^\d+$/.test(w));
 function learnCat(t, obs, c){ S.learn=S.learn||{in:{},out:{}}; const w=deac(obs||"").trim(); if(w && w.length<=60) S.learn[t][w]=c; }
+const LOJANET=/(^|[^a-z0-9])(shopee|mercado ?livre|amazon(?! prime)|shein|ali ?express|magalu|temu|tiktok shop)(?![a-z0-9])/;
 function guessCat(t, n, obs, exato){
   const cats=S.cats[t], L=(S.learn&&S.learn[t])||{};
+  if(t==="out"&&LOJANET.test(n)&&cats.includes("Compras online")) return "Compras online";
   const lk=Object.keys(L).filter(k=>hasW(n,k)&&cats.includes(L[k])).sort((a,b)=>b.length-a.length)[0]; if(lk) return L[lk];
   const own=cats.filter(c=>hasW(n,norm(c))).sort((a,b)=>b.length-a.length)[0]; if(own) return own;
   for(const e of KWL[t]){ if(!cats.includes(e[1])) continue; if(!e[2]) e[2]=new RegExp("(^|[^a-z0-9])"+rxEsc(e[0])+(/[a-z]$/.test(e[0])&&e[0].length>3?"(?:s|es)?":"")+"(?![a-z0-9])"); if(e[2].test(n)) return e[1]; }
+  if(t==="out"&&hasW(n,"agua")){ const c=/\b(paguei|pagamos|conta|fatura|boleto)\b/.test(n)?"Conta de água":"Sucos, refrigerantes e bebidas"; if(cats.includes(c)) return c; }
   const sc={}; let tot=0; const ws=new Set(sigWords(obs)); // aprende com o que já foi anotado
   if(ws.size) for(const x of S.tx) if(x.t===t && x.o && x.c) for(const w of sigWords(x.o)) if(ws.has(w)){ sc[x.c]=(sc[x.c]||0)+1; tot++; break; }
   const best=Object.entries(sc).sort((a,b)=>b[1]-a[1])[0]; if(best && best[1]/tot>=.6 && cats.includes(best[0])) return best[0];
@@ -2158,7 +2293,7 @@ function pickDate(o){
   const mk=(y,mo,d)=>{ const x=new Date(y,mo,d); return x.getDate()===d ? ymd(x) : null; };
   if((m=o.cut(/\b(?:n?o\s+)?(?:em\s+)?(?:dia\s+)?(\d{1,2})[\/](\d{1,2})(?:[\/](\d{2,4}))?\b/))){ let y=m[3]?+m[3]:now.getFullYear(); if(y<100) y+=2000; let r=mk(y,+m[2]-1,+m[1]); if(r&&!m[3]&&!fut&&r>T(31)) r=mk(y-1,+m[2]-1,+m[1]); if(r) return r; }
   if((m=o.cut(new RegExp("\\b(?:n?o\\s+)?(?:em\\s+)?(?:dia\\s+)?(\\d{1,2}|primeiro)\\s+de\\s+("+MESES.map(deac).join("|")+")(?:\\s+de\\s+(\\d{4}))?\\b")))){ const mo=MESES.map(deac).indexOf(m[2]), d=m[1]==="primeiro"?1:+m[1]; let y=m[3]?+m[3]:now.getFullYear(), r=mk(y,mo,d); if(r&&!m[3]&&!fut&&r>T(31)) r=mk(y-1,mo,d); if(r) return r; }
-  if((m=o.cut(/\b(?:n?o\s+)?dia\s+(\d{1,2}|primeiro)\b/))){ const d=m[1]==="primeiro"?1:+m[1]; let r=mk(now.getFullYear(),now.getMonth(),d); if(r){ if(!fut && r>today()) r=mk(now.getFullYear(),now.getMonth()-1,d)||r; if(fut && r<today()) r=mk(now.getFullYear(),now.getMonth()+1,d)||r; return r; } }
+  if((m=o.cut(/\b(?:n?o\s+)?dia\s+(\d{1,2}|primeiro)\b(?![,.]\d)/))){ const d=m[1]==="primeiro"?1:+m[1]; let r=mk(now.getFullYear(),now.getMonth(),d); if(r){ if(!fut && r>today()) r=mk(now.getFullYear(),now.getMonth()-1,d)||r; if(fut && r<today()) r=mk(now.getFullYear(),now.getMonth()+1,d)||r; return r; } }
   if((m=o.cut(/\b(?:(?:na|no|nessa|nesse|essa|esse|ultima|ultimo)\s+(?:ultima\s+|ultimo\s+)?)?(segunda|terca|quarta|quinta|sexta)(?:-|\s+)feira(?:\s+passada)?\b|\b(?:na|no|nessa|nesse|essa|esse|ultima|ultimo)\s+(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:\s+passad[ao])?\b|\b(sabado|domingo)(?:\s+passado)?\b/))){ const i=DIAS.map(deac).indexOf(m[1]||m[2]||m[3]); let b=(now.getDay()-i+7)%7; return fut ? T((7-b)%7||7) : T(-b); }
   o.cut(/\b(?:hoje|agora ha pouco|agora|hoje cedo)\b/); return null;
 }
@@ -2166,7 +2301,7 @@ function pickTime(o){ let m=o.cut(/\b(?:as\s+|a\s+)?([01]?\d|2[0-3])(?::([0-5]\d
   if(!m) return null; let h=+m[1]; if(h<12 && /da (tarde|noite)/.test(m[0])) h+=12; return pad(h)+":"+pad(+(m[2]||m[3]||0)); }
 function matchAcc(n){ const l=S.accounts.filter(a=>hasW(n,norm(a.n)) || (a.bank && a.tipo!=="invest" && hasW(n,norm(a.bank)))); return l.sort((a,b)=>(hasW(n,norm(b.n))?b.n.length:0)-(hasW(n,norm(a.n))?a.n.length:0)); }
 const contaDita=(n,a)=>[a.n,a.bank].filter(Boolean).some(z=>new RegExp("\\b(?:n[ao]|d[ao]|pel[ao]|conta|pr[ao]|para)\\s+(?:minha\\s+|meu\\s+)?(?:conta\\s+)?(?:d[ao]\\s+)?"+rxEsc(norm(z))+"(?![a-z0-9])").test(n));
-const FILL = /\b(r\$|reais|real|eu|hoje|gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|vendi|vendemos|transferi|passei|tomei|almocei|jantei|lanchei|comi|bebi|recebi|recebemos|ganhei|entrou|entrada|caiu|saiu|saida|despesa|torrei|desembolsei|larguei|meti|botei|rachei|peguei|pedi|morri|fui|pingou|pintou|descolei|embolsei|dei|doei|mandei|enviei|abasteci|abastecer|custou|deixei|fiz|perdi|anota|anote|anotar|lanca|lance|lancar|registra|registre|coloca|coloque|adiciona|bota|foi|foram|deu|por favor|valor|vou|tive|estive|cheguei|passei|dei um pulo|dei um pulinho|dei uma passada|ali|aqui|dai|troquei|trocamos|consertei|arrumei|coloquei|la|ja|so|tudo|lavei|acabei de|uma compra|um gasto|vence|vencimento|me|também|tambem|mais|depois|entao|ai|total|to|ta)\b/g;
+const FILL = /\b(r\$|reais|real|eu|hoje|gastei|gastamos|gasto|paguei|pagamos|pagar|pago|comprei|compramos|comprar|vendi|vendemos|transferi|passei|tomei|almocei|jantei|lanchei|comi|bebi|recebi|recebemos|ganhei|entrou|entrada|caiu|saiu|saida|despesa|torrei|desembolsei|larguei|meti|botei|rachei|peguei|pedi|morri|fui|pingou|pintou|descolei|embolsei|dei|doei|mandei|enviei|abasteci|abastecer|custou|deixei|fiz|perdi|anota|anote|anotar|lanca|lance|lancar|registra|registre|coloca|coloque|adiciona|bota|foi|foram|deu|por favor|valor|vou|tive|estive|cheguei|passei|dei um pulo|dei um pulinho|dei uma passada|ali|aqui|dai|troquei|trocamos|consertei|arrumei|coloquei|la|ja|so|tudo|lavei|teve|gastar|acabei de|um pagamento de|um pagamento|no valor de|uma compra|um gasto|vence|vencimento|me|também|tambem|mais|depois|entao|ai|total|to|ta)\b/g;
 function placeOf(o){
   let n=o.n, r=o.raw, m; const re=new RegExp(FILL.source,"g");
   while((m=re.exec(n))) r=r.slice(0,m.index)+" ".repeat(m[0].length)+r.slice(m.index+m[0].length);
@@ -2212,14 +2347,19 @@ function splitItems0(txt){ // uma frase pode ter vários gastos
   const o=cutter(txt), am=()=>findAmts(o.n), probe=cutter(txt); pickDate(probe); pickTime(probe); probe.cut(/\b\d{1,2}\s*(?:x|vezes|parcelas)\b/);
   const all=findAmts(probe.n); if(all.length<2) return [txt];
   if(all.some(a=>a.s)) for(const x of all) if(!x.s && /(?:\se|,|;|\smais|\sdepois)\s+$/.test(probe.n.slice(0,x.i)) && /^\s+(?:no|na|nos|nas|em|de|do|da|com)\s/.test(probe.n.slice(x.e))) x.s=true;
+  if(all.some(a=>a.s)) for(const x of all) if(!x.s&&x.v>31&&/^\s*(?:,|e|mais|depois)\s/.test(probe.n.slice(x.e))) x.s=true;
   const strong=all.some(a=>a.s), A=strong?all.filter(a=>a.s):all; if(A.length<2) return [txt];
   if(!strong){ // sem "reais": só separa se houver conector entre os valores
     for(let i=1;i<A.length;i++) if(!/(\se\s|,|;|\smais\s|\sdepois\s|\stambem\s)/.test(probe.n.slice(A[i-1].e,A[i].i))) return [txt];
   }
   const head=placeOf({n:probe.n.slice(0,A[0].i),raw:probe.raw.slice(0,A[0].i)}), before=!!head && !/\b(por|de|deu|foi|custou)\s*$/.test("")&&!V_IN.test(probe.n.slice(0,A[0].i)) , cuts=[];
-  for(let i=1;i<A.length;i++){ const a=A[i-1].e,b=A[i].i, mid=o.n.slice(a,b); let k=-1, mm; const rs=/(\s(?:e|mais|depois|tambem)\s|[,;.]\s)/g; while((mm=rs.exec(mid))){ k=mm.index+(before?0:0); if(before) break; }
-    cuts.push(k>=0 ? a+k : before ? a : b); }
-  const seg=[]; let p=0; for(const c of cuts){ seg.push(o.raw.slice(p,c)); p=c; } seg.push(o.raw.slice(p)); return seg.map(s=>s.replace(/^\s*(?:[,;.]|e\s|mais\s|depois\s)\s*/i," ").trim());
+  const temDt=TEMDT, dtIni=DTINI; let de=0;
+  for(let i=1;i<A.length;i++){ const a=A[i-1].e,b=A[i].i, mid=o.n.slice(a,b); let k=-1, mm; const rs=/(\s(?:e|mais|depois|tambem)\s|[,;.]\s)/g; while((mm=rs.exec(mid))){ k=mm.index; if(before) break; }
+    let c=k>=0 ? a+k : before ? a : b;
+    if(before){ const jaTem=temDt.test(o.n.slice(de,A[i-1].i)), d=mid.match(dtIni), pc=k>0?mid.slice(0,k).trim():""; // a data ou a compra que vem depois do preço é de quem?
+      if(d) c=jaTem?a:a+d[0].length; else if(pc&&!/^(?:reais|real|n[oa]s?|em|com|via|de|do|da|por|pelo|pela|foi|tudo|cada|a|o)\b/.test(pc)) c=a; }
+    cuts.push(c); de=c; }
+  const seg=[]; let p=0; for(const c of cuts){ seg.push(o.raw.slice(p,c)); p=c; } seg.push(o.raw.slice(p)); return seg.map(s=>s.replace(/^\s*(?:[,;.]|e\s|mais\s|depois\s)\s*/i," ").trim()).filter(Boolean);
 }
 const rxKW = e => e[2]||(e[2]=new RegExp("(^|[^a-z0-9])"+rxEsc(e[0])+(/[a-z]$/.test(e[0])&&e[0].length>3?"(?:s|es)?":"")+"(?![a-z0-9])"));
 const NOMERC = {"Bar e bebidas":"Sucos, refrigerantes e bebidas","Café e cafeteria":"Arroz, feijão e básicos"};
@@ -2230,7 +2370,8 @@ function itensDe(txt, merc){ // de que subcategorias são os produtos citados
   return [...L]; }
 function understand(seg, inh){
   const o=cutter(" "+seg+" "), r={seg}, full=o.n;
-  r.d=pickDate(o)||inh.d||null; r.h=pickTime(o);
+  o.cut(/\bmesmo\s+(?=dia\s+(?:[12]?\d|3[01])(?![,.]?\d)(?!\s*(?:reais|real|conto)))/); const msm=o.cut(/\b(?:n?o\s+|nesse\s+|neste\s+)?mesmo dia\b/), dt=pickDate(o), hj=/\b(hoje|agora|acabei de|acabamos de)\b/.test(full);
+  r.d=dt||(hj&&!msm?today():inh.d||null); r.temD=!!(dt||hj||inh.temD); r.h=pickTime(o);
   let m; r.tipo="Único";
   if((m=o.cut(/\b(?:em\s+|de\s+)?(\d{1,2})\s*(?:x|vezes|parcelas)\b(\s+de\b)?/)) && +m[1]>=2 && +m[1]<=60){ r.tipo="Parcelado"; r.nparc=+m[1]; r.modo=m[2]?"parcela":"total"; }
   else if(o.cut(/\b(?:todo mes|todos os meses|por mes|mensalmente|recorrente)\b/)){ r.tipo="Recorrente"; r.nparc=12; r.modo="parcela"; }
@@ -2243,28 +2384,30 @@ function understand(seg, inh){
   // quem recebe ou paga
   const vin=V_IN.exec(full), vout=V_OUT.exec(full); r.verb=!!(vin||vout);
   r.t = vin&&vout ? (vin.index<=vout.index||/\bme /.test(vin[0])?"in":"out") : vin?"in":vout?"out":inh.t||null;
-  if(vout && !vin && vout[0]==="fiz" && ["Freelance e bicos","Cachê e apresentações","Serviços prestados"].includes(guessCat("in",full,""))) r.t="in";
+  if(inh.m) r.t = inh.m==="out"&&/\b(recebi|recebemos|ganhei|vendi|vendemos|me pagou|me pagaram)\b/.test(full)&&!/\b(gastei|paguei|comprei)\b/.test(full) ? "in" : inh.m==="in"&&/\b(gastei|paguei|comprei)\b/.test(full)&&!/\b(recebi|ganhei|vendi)\b/.test(full) ? "out" : inh.m;
+  else if(vout && !vin && vout[0]==="fiz" && ["Freelance e bicos","Cachê e apresentações","Serviços prestados"].includes(guessCat("in",full,""))) r.t="in";
   // forma e conta
   const cd=S.cards.find(c=>hasW(full,norm(c.n)) || (bankOf(c.n)&&hasW(full,norm(bankOf(c.n)))));
   if(o.cut(/\b(?:n?o\s+|com\s+|em\s+)?(?:cartao\s+(?:de\s+)?)?debito\b/)) r.f="Débito";
   else if(/\bcredito (no|do|pro|de) celular\b/.test(o.n)) r.f="";
-  else if(o.cut(/\b(?:n?o\s+|com\s+|em\s+)?(?:meu\s+)?(?:cartao(?:\s+de\s+credito)?|credito)\b/)) r.f="Crédito";
+  else if(o.cut(/\b(?:n?o\s+|com\s+|em\s+)?(?:meu\s+)?(?:cartao\s+(?:de\s+)?credito|credito)\b/)) r.f="Crédito";
+  else if(o.cut(/\b(?:n?o\s+|com\s+|em\s+|via\s+)?(?:meu\s+)?cartao\b/)) r.f=cd||r.tipo==="Parcelado"?"Crédito":""; // só "cartão": pergunta se foi crédito ou débito
   else if(o.cut(/\b(?:n?o\s+|com\s+|via\s+|por\s+|um\s+)?pix\b/)) r.f="PIX";
   else if(o.cut(/\b(?:em\s+|com\s+|n?o\s+)?(?:dinheiro vivo|dinheiro|especie)\b/)) r.f="Dinheiro";
   else if(o.cut(/\b(?:n?o\s+|via\s+|com\s+)?boleto\b/)) r.f="Boleto";
   else if(o.cut(/\b(?:n?o\s+|com\s+)?(?:vale alimentacao|vale refeicao)\b/)) r.f="Alimentação";
   else r.f="";
+  if(cd&&!r.f&&hasW(full,norm(cd.n))&&norm(cd.n)!==norm(bankOf(cd.n)||"")) r.f="Crédito"; // disse o nome do cartão
   const accs=matchAcc(o.n).filter(x=>x.tipo!=="invest"&&contaDita(o.n,x)), porNome=accs.filter(x=>hasW(o.n,norm(x.n))); // só vale a conta que a pessoa disse ("no Nubank", "da conta Itaú")
-  if(porNome[0]||accs.length===1) r.a=(porNome[0]||accs[0]).id;
+  // o saldo não muda por aqui: a conta dita só sai da descrição
   for(const nm of [cd&&cd.n, accs[0]&&accs[0].n, cd&&bankOf(cd.n), accs[0]&&accs[0].bank]) if(nm) o.cut(new RegExp("\\b(?:(?:n?a|n?o|da|do|pela|pelo)\\s+)?(?:(?:minha\\s+)?conta\\s+(?:do\\s+|da\\s+)?)?"+rxEsc(norm(nm))+"(?![a-z0-9])"));
-  if(!r.f && r.tipo==="Parcelado" && r.t!=="in" && S.cards.length) r.f="Crédito"; // comprou em 12x sem dizer como: foi no cartão
-  if(r.f==="Crédito") r.k=(cd||S.cards[0]||{}).n;
+  if(r.f==="Crédito") r.k=(cd||(S.cards.length===1?S.cards[0]:{})).n||"";
   r.o=itemDe(o);
   if(r.o.split(" ").length>6){ const lg=[...seg.matchAll(/\b((?:super)?mercado|padaria|farm[aá]cia|drogaria|posto|loja|restaurante|bar|lanchonete|a[cç]ougue|pizzaria|hospital|cl[ií]nica)\s+((?:d[aeo]s?\s+)?[A-ZÀ-Ú][\wÀ-ú]+)/gi)].filter(m=>/^(?:d[aeo]s?\s+)?[A-ZÀ-Ú]/.test(m[2])).sort((a,b)=>b[0].length-a[0].length)[0]; r.o=lg?lg[0][0].toUpperCase()+lg[0].slice(1):r.o.split(" ").slice(0,8).join(" "); }
   if(!r.t){ const ci=guessCat("in",full,r.o), co=guessCat("out",full,r.o); r.t = co||!ci ? "out" : "in"; }
   if(r.t==="in" && r.f==="Crédito"){ r.f=""; }
   r.c=guessCat(r.t,full,r.o);
-  if(r.t==="out"){ const l=lugarDe(full); if(l) inh.l=l; r.l=inh.l||null; const ok=c=>c&&S.cats.out.includes(c);
+  if(r.t==="out"){ const l=LOJANET.test(full)?null:lugarDe(full); if(l) inh.l=l; else if(LOJANET.test(full)) inh.l=null; r.l=inh.l||null; const ok=c=>c&&S.cats.out.includes(c);
     const P=inh.l, sabe=(S.learn&&S.learn.out||{})[deac(r.o)], I=r.o&&(P==="Supermercado"||P==="Farmácia e remédios")&&!(l&&l!==P)?itensDe(r.o,P==="Supermercado"):null;
     if(ok(sabe)) r.c=sabe; else if(I&&ok(P)){ r.c=I.length===1&&ok(I[0])?I[0]:I.length?P:(!r.c||mae("out",r.c)===mae("out",P)||DE_MERCADO.includes(r.c)?P:r.c); r.varios=I.length>1; const lp=r.o.replace(/(?:\s+de)?\s+(?:n[oa]|d[oa])\s+(?:super)?(?:mercado|farm[aá]cia|drogaria)$/i,""); if(I.length&&lp.length>2) r.o=lp; }
     else if(ok(P)&&["Lanche e fast food","Restaurante","Bar e bebidas"].includes(P)&&r.c&&mae("out",r.c)==="Mercado") r.c=P; else if(!r.c&&ok(P)) r.c=P;
@@ -2276,12 +2419,12 @@ function understand(seg, inh){
 }
 function saveItem(r){
   const cred=r.t==="out"&&r.f==="Crédito"&&r.k, d=Object.assign(blankDraft(r.t),{c:r.c,ctext:r.c,o:r.o||"",hasObs:!!r.o,v:fmtInput(r.v),f:r.f==="Crédito"&&!cred?"":r.f,tipo:r.tipo,n:String(r.nparc||""),modo:r.modo||"total",venc:r.d||today(),pag:r.d||today()});
-  if(cred) d.k=r.k; d.a=r.a||"";
+  if(cred) d.k=r.k;
   if(!FORMAS[r.t].includes(d.f)) d.f="";
   const err=validate(d,false); if(err) return {err};
   const list=buildTxs(d), nw=new Date(), h=r.h||(d.venc===today()?pad(nw.getHours())+":"+pad(nw.getMinutes()):"");
   if(h) list[0].h=h; S.tx.push(...list); S.last=list[0].r; save();
-  return {ids:list.map(x=>x.id), nocard:r.f==="Crédito"&&!cred};
+  return {ids:list.map(x=>x.id), nocard:r.f==="Crédito"&&!S.cards.length};
 }
 const say = html => HOME.feed.push({k:"txt",html});
 function answerQ(n){ // perguntas simples
@@ -2295,43 +2438,165 @@ function answerQ(n){ // perguntas simples
 function undoLast(){ const f=HOME.feed.slice().reverse().find(x=>x.k==="ok"&&!x.undone); if(!f) return say("Não achei nada recente para desfazer."); pergunta("Deseja realmente excluir a última anotação?","Sim, excluir",()=>{ undoCard(f); keep(render); }); }
 function undoCard(f){ const L=S.tx.filter(x=>f.ids.includes(x.id)); S.tx=S.tx.filter(x=>!f.ids.includes(x.id)); f.undone=true; save(); }
 function greet(n){ say(/obrigad|valeu/.test(n) ? "Por nada! Estou aqui quando precisar 😉" : /^feliz/.test(n) ? "Para você também! 🎉 Se teve gasto na festa, é só me contar." : "Oi! Tudo certo por aqui 😄 Me fale um gasto ou um dinheiro que entrou."); }
-function handleSay(raw){
-  let txt=raw.trim(); if(!txt) return;
-  HOME.feed.push({k:"me",txt}); if(HOME.feed.length>24) HOME.feed=HOME.feed.slice(-24);
-  txt=arrumaValor(wordsToNum(arrumaFala(txt.replace(/\s+/g," ")))); let n=deac(txt);
-  if(HOME.pendR){ const q=HOME.pendR; HOME.pendR=null; const o=cutter(" "+txt+" "), a=findAmts(o.n); if(a.length===1){ o.blank(a[0].i,a[0].e); if(!placeOf(o)){ q.v=a[0].v; return putItem(q); } } }
-  if(HOME.pend){ const p=HOME.pend; HOME.pend=null; const o=cutter(" "+txt+" "), a=findAmts(o.n); if(a.length===1){ o.blank(a[0].i,a[0].e); if(!placeOf(o)){ txt=p+" "+a[0].v.toFixed(2).replace(".",",")+" reais"; n=deac(txt); } } }
-  if(/^(desfaz|desfazer|desfaca|apaga|apagar|cancela|cancelar)\b/.test(n) && !/\d/.test(n)) return undoLast();
-  if(/^(quanto|qual|saldo|meu saldo)\b/.test(n) && answerQ(n)) return;
-  const inv=invAccs();
-  if(/\bfatura\b/.test(n)){ const cd=S.cards.find(c=>hasW(n,norm(c.n)))||S.cards[0]; if(cd){ const cur=currentFatKey(cd), prev=shiftMonth(cur,-1), key=cardFatura(cd,prev).rest>0?prev:cur; HOME.feed.push({k:"txt",html:"Fatura do <b>"+esc(cd.n)+"</b>: faltam "+money(cardFatura(cd,key).rest)+". Confira e confirme o pagamento.",btn:'<button class="btn" data-payfat="'+esc(cd.n)+'|'+key+'">Pagar fatura</button>'}); return; } }
-  if(V_TR.test(n)){ const o=cutter(" "+txt+" "); const d=pickDate(o)||today(), am=findAmts(o.n), v=am.length?(am.find(a=>a.s)||am[0]).v:0, invV=/guard|poup|apliq|invest|aport/.test(n), res=/resgat/.test(n);
-    if(!v){ HOME.pend=txt; return say("Entendi. <b>Qual foi o valor?</b>"); }
+function transfere(txt){ const n=deac(txt), inv=invAccs(); if(V_TR.test(n)){ const o=cutter(" "+txt+" "); const d=pickDate(o)||today(), am=findAmts(o.n), v=am.length?(am.find(a=>a.s)||am[0]).v:0, invV=/guard|poup|apliq|invest|aport/.test(n), res=/resgat/.test(n);
+    if(!v){ HOME.pend=txt; return !!say("Entendi. <b>Qual foi o valor?</b>"); }
     const sq=/saquei/.test(n), dp=/depositei/.test(n), w=S.accounts.find(a=>a.tipo==="carteira"), at=x=>{ const i=o.n.search(new RegExp("(^|[^a-z0-9])"+rxEsc(norm(x.n)))); return i<0?o.n.search(rxEsc(norm(x.bank||"\u0000"))):i; };
     let hit=matchAcc(o.n), from, to;
     if(invV){ to=hit.find(a=>a.tipo==="invest"); from=hit.find(a=>a.tipo!=="invest"); }
     else if(res){ from=hit.find(a=>a.tipo==="invest"); to=hit.find(a=>a.tipo!=="invest"); }
     else if((sq||dp)&&w){ const bk=hit.find(a=>a.id!==w.id); from=sq?bk:w; to=sq?w:bk; }
     else { hit=hit.sort((a,b)=>at(a)-at(b)); if(hit.length>=2){ from=hit[0]; to=hit[1]; if(/\b(para|pra|pro)\b/.test(o.n) && o.n.search(/\b(para|pra|pro)\b/)<at(hit[0])){ from=hit[1]; to=hit[0]; } } else if(hit.length===1){ if(/\b(para|pra|pro)\b/.test(o.n) && o.n.search(/\b(para|pra|pro)\b/)<at(hit[0])) to=hit[0]; } }
-    if(from&&to&&from.id!==to.id){ const st=new Date().toISOString(), x={id:uid(),t:"tr",a:from.id,a2:to.id,v,d,p:d,r:st,o:""}; S.tx.push(x); S.last=st; save(); HOME.feed.push({k:"ok",ids:[x.id]}); return; }
+    if(from&&to&&from.id!==to.id){ const st=new Date().toISOString(), x={id:uid(),t:"tr",a:from.id,a2:to.id,v,d,p:d,r:st,o:""}; S.tx.push(x); S.last=st; save(); HOME.feed.push({k:"ok",ids:[x.id]}); return true; }
     if((from||to)&&!((invV||res)&&!(res?from:to))&&(to||res||sq||dp)){ const k=from||to, L=S.accounts.filter(a=>a.id!==k.id&&(a.tipo!=="invest"||k.tipo!=="invest")), pt=(f,z)=>esc((f||"")+"|"+(z||"")+"|"+v+"|"+d); // nunca escolhe a outra conta sozinho
-      HOME.feed.push({k:"txt",html:"<b>"+money(v)+"</b> "+(from?"de":"para")+" "+esc(k.n)+". "+(from?"Foi para qual conta?":"Saiu de qual conta?"),btn:'<div class="pick">'+L.map(a=>'<button data-trp="'+(from?pt(k.id,a.id):pt(a.id,k.id))+'">'+esc(a.n)+'</button>').join("")+'<button data-trp="'+(from?pt(k.id,""):pt("",k.id))+'">'+(from?"Nenhuma, só tirar":"Nenhuma, só somar")+'</button></div>'}); return; }
-    if(invV||res){ if(inv.length){ HOME.feed.push({k:"txt",html:(res?"De":"Em")+" qual caixinha?",btn:'<div class="pick">'+inv.map(a=>'<button data-inv="'+(res?"resgate":"aporte")+'|'+esc(a.id)+'|'+v+'">'+esc(a.n)+'</button>').join("")+'</div>'}); return; } return say("Você ainda não tem caixinha. Crie uma na <b>Carteira</b> e me fale de novo."); }
+      HOME.feed.push({k:"txt",html:"<b>"+money(v)+"</b> "+(from?"de":"para")+" "+esc(k.n)+". "+(from?"Foi para qual conta?":"Saiu de qual conta?"),btn:'<div class="pick">'+L.map(a=>'<button data-trp="'+(from?pt(k.id,a.id):pt(a.id,k.id))+'">'+esc(a.n)+'</button>').join("")+'<button data-trp="'+(from?pt(k.id,""):pt("",k.id))+'">'+(from?"Nenhuma, só tirar":"Nenhuma, só somar")+'</button></div>'}); return true; }
+    if(invV||res){ if(inv.length){ HOME.feed.push({k:"txt",html:(res?"De":"Em")+" qual caixinha?",btn:'<div class="pick">'+inv.map(a=>'<button data-inv="'+(res?"resgate":"aporte")+'|'+esc(a.id)+'|'+v+'">'+esc(a.n)+'</button>').join("")+'</div>'}); return true; } return !!say("Você ainda não tem caixinha. Crie uma na <b>Carteira</b> e me fale de novo."); }
     // "transferi 100 para o João": é uma saída
   }
+  return false; }
+function handleSay(raw){
+  let txt=raw.trim(); if(!txt) return;
+  HOME.feed.push({k:"me",txt:limpaFala(txt)}); if(HOME.feed.length>24) HOME.feed=HOME.feed.slice(-24);
+  txt=prepara(txt); let n=deac(txt);
+  if(HOME.pendR){ const q=HOME.pendR; HOME.pendR=null; const o=cutter(" "+txt+" "), a=findAmts(o.n); if(a.length===1){ o.blank(a[0].i,a[0].e); if(!placeOf(o)){ q.v=a[0].v; return putItem(q); } } }
+  if(HOME.pend){ const p=HOME.pend; HOME.pend=null; const o=cutter(" "+txt+" "), a=findAmts(o.n); if(a.length===1){ o.blank(a[0].i,a[0].e); if(!placeOf(o)){ txt=p+" "+a[0].v.toFixed(2).replace(".",",")+" reais"; n=deac(txt); } } }
+  if(/^(desfaz|desfazer|desfaca|apaga|apagar|cancela|cancelar)\b/.test(n) && !/\d/.test(n)) return undoLast();
+  if(/^(quanto|qual|saldo|meu saldo)\b/.test(n) && answerQ(n)) return;
+  if(/\bfatura\b/.test(n)&&blocos(txt).length<2&&(S.cards.some(c=>hasW(n,norm(c.n)))||/\b(cartao|credito)\b/.test(n)||!guessCat("out",n.replace(/\bfaturas?\b/g," "),"",true))){ const cd=S.cards.find(c=>hasW(n,norm(c.n)))||S.cards[0]; if(cd){ const cur=currentFatKey(cd), prev=shiftMonth(cur,-1), key=cardFatura(cd,prev).rest>0?prev:cur; HOME.feed.push({k:"txt",html:"Fatura do <b>"+esc(cd.n)+"</b>: faltam "+money(cardFatura(cd,key).rest)+". Confira e confirme o pagamento.",btn:'<button class="btn" data-payfat="'+esc(cd.n)+'|'+key+'">Pagar fatura</button>'}); return; } }
+  const PT=partes(txt); if(PT.length<2&&transfere(txt)) return;
   if(!/\d/.test(n) && /^(oi|ola|e ai|opa|bom dia|boa tarde|boa noite|tudo bem|como vai|feliz|obrigad|valeu)/.test(n) && !V_IN.test(n) && !V_OUT.test(n)) return greet(n);
-  const inh={}; let segs=divide(txt), miss=0, dica="";
-  for(const sg of segs){
-    const r=understand(sg,inh); inh.t=r.t; inh.d=r.d;
-    if(!r.v){
-      if(r.verb||r.c||V_TR.test(n)){ HOME.pend=sg; say("Entendi"+(r.c?", <b>"+esc(r.c)+"</b>":"")+". <b>Qual foi o valor?</b>"); }
-      else miss++; continue; }
-    if(!r.c){ HOME.feed.push({k:"cat",r}); continue; }
-    const s=saveItem(r); if(s.err) say(esc(s.err)); else HOME.feed.push({k:"ok",ids:s.ids,nocard:s.nocard,obs:r.o}); if(!s.err&&r.varios) dica=nomeCat("out",r.c);
+  const inh={}, Q=[]; let miss=0, dica="";
+  for(const P of PT){
+    if(P.novo) inh.l=null; inh.m=P.t; if(PT.length>1&&!P.t&&/\b(transferi|guardei|saquei|depositei|resgatei|apliquei|investi)\b/.test(deac(P.s))&&transfere(P.s)) continue;
+    const r=understand(P.s,inh); inh.t=P.t?null:r.t; inh.d=r.d; inh.temD=r.temD;
+    if(!r.v&&!(r.verb||r.c||P.t&&r.o)){ miss++; continue; }
+    Q.push(r); if(r.v&&r.varios) dica=nomeCat("out",r.c);
   }
   if(dica) say("Vieram vários produtos com um preço só, então guardei tudo em <b>"+esc(dica)+"</b>. Para separar, diga o preço de cada um: <b>pão 10, carne 50, panetone 30</b>.");
-  if(miss) say("Não achei um valor na frase. Tente assim: <b>gastei 45 reais no mercado</b>.");
+  if(miss&&!Q.length) say("Não achei um valor na frase. Tente assim: <b>gastei 45 reais no mercado</b>.");
+  if(Q.length) filaPoe(Q);
 }
+
+/* ======================= OUVIR MELHOR: Pix, vírgula, lojas, "próximo", "saída" e "entrada" ======================= */
+function limpaFala(s){ // conserta o que o microfone escreve errado, já na caixa de texto
+  return s.replace(/(^|[^\wÀ-ú])(?:pics|pic's|picks|picx|piks|pixs|pixe|picse|pikis|piquis|pixis|píx|pík?s)(?![\wÀ-ú])/gi,"$1Pix")
+    .replace(/(^|[^\wÀ-ú])(no|via|por|com|um|pelo|fiz)\s+(?:pis|fix|pique|pic|pik|pisc|pick|pigs?|peaks|piques|pics|picos)(?![\wÀ-ú])/gi,"$1$2 Pix")
+    .replace(/(^|[^\wÀ-ú])(?:shoppe|shoppee|shopi|shopie|shopii|xopi|xopee|xope|chopee|chopi|shop e|xópi|chópi)(?![\wÀ-ú])/gi,"$1Shopee")
+    .replace(/(^|[^\wÀ-ú])(?:ai food|aifood|i food|hi food|ifud|ai fude)(?![\wÀ-ú])/gi,"$1iFood")
+    .replace(/(\d)\s+(?:v[ií]rgulas?|ponto)\s+(?:zero|0)\s+(\d)(?!\d)/gi,"$1,0$2").replace(/(\d)\s*(?:v[ií]rgulas?|ponto)\s+(\d{1,2})(?![\d])/gi,"$1,$2"); }
+function juntaCentavos(s){ // "34 90" e "vinte cinquenta" são reais e centavos
+  s=limpaFala(s).replace(/(r\$\s*\d+)[,.]\s+(\d{2})(?!\d)/gi,"$1,$2").replace(/(\d)\s+rea(?:is|l)\s+com\s+(\d{2})(?!\d)(?:\s+centavos)?/gi,"$1,$2 reais").replace(/(\d+)\s+rea(?:is|l)\s+(\d{2})\s*$/i,"$1,$2 reais");
+  const tk=s.split(" "), out=[], ms=new Set(MESES.map(deac)), med=new RegExp("^(?:"+MEDIDA+")$");
+  for(let i=0;i<tk.length;i++){ const a=tk[i], b=tk[i+1]||"", ant=deac(tk[i-1]||"").replace(/[^a-z0-9$]/g,""), dep=deac(tk[i+2]||"").replace(/[^a-z]/g,""), m=b.match(/^(\d{2})([,.;!?]*)$/);
+    const ano=/^20[23]\d$/.test(a)&&(ant==="de"||ms.has(ant)), mes=dep==="de"&&ms.has(deac(tk[i+3]||"").replace(/[^a-z]/g,""));
+    if(m&&/^\d{1,4}$/.test(a)&&!/^(dia|dias|as)$/.test(ant)&&!ano&&!mes&&(dep==="dia"||!med.test(dep))){ out.push(a+","+m[1]+m[2]); i++; } else out.push(a); }
+  return out.join(" "); }
+const SEPN="compras?|contas?|faturas?|despesas?|gastos?|pagamentos?|lancamentos?|itens|item|valor|registro|anotacao|boleto|coisa|produto|nota|cupom|loja|saidas?|entradas?|recebimentos?|vendas?|pix";
+const SEP=new RegExp("(^|[\\s,.;:])((?:(?:e|ai|dai|agora|depois|entao|tambem|ainda|teve|tem|foi|com)\\s+)*(?:(?:mais\\s+)?(?:uma?\\s+)?(?:outr[ao]|nov[ao]|proxim[ao])\\s+("+SEPN+")|mais\\s+uma?\\s+("+SEPN+")|(?:segund|terceir|quart|quint|sext)[ao]\\s+(compra|conta|saida|entrada|despesa|gasto|pagamento)|proxim[ao](?!\\s+(?:mes|semana|dia|ano|a|ao|aos|as|do|da|dos|das|de|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim|final|quinzena|parcela)(?![a-z]))))(?![a-z])","g");
+const MARCA=/(^|[\s,.;:])((?:(?:e|ai|dai|agora|depois|entao|tambem|uma?|nova|mais|anota|anote|lanca|lance|lancar|coloca|registra|bota)\s+)*(saidas?|entradas?))(?![a-z])/g;
+const NAO_ENTRADA=/^\s+(?:d[oae]|n[oa]|p?ara?\s+[oa]|pr[oa])\s+(?:o\s+|a\s+|um\s+|uma\s+)?(?:show|cinema|festa|teatro|jogo|evento|parque|clube|carro|moto|casa|apartamento|ap|terreno|lote|imovel|baile|boate|museu|zoologico|estadio|curso|financiamento|sofa|geladeira|celular)/;
+const RXMED=new RegExp("(^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:"+MEDIDA+")(?=[\\s,.;]|$)","g");
+const RXDT="(?:n?o\\s+)?(?:mesmo\\s+)?dia\\s+(?:\\d{1,2}|primeiro)(?![,.]?\\d)(?:\\s+de\\s+(?:"+MESES.map(deac).join("|")+")(?:\\s+de\\s+\\d{4})?)?|(?:n?o\\s+)?mesmo dia|ontem|anteontem|hoje|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?", TEMDT=new RegExp("\\b(?:"+RXDT+")"), DTINI=new RegExp("^[\\s,;.]*(?:"+RXDT+")(?![a-z0-9])"), DTFIM=new RegExp("(?:^|\\s)(?:"+RXDT+")[\\s,;.]*$");
+function blocos(txt){ // corta a fala em blocos e lembra se a pessoa disse "saída" ou "entrada"
+  const o=cutter(txt), n=o.n, P=[]; let m;
+  SEP.lastIndex=0; while((m=SEP.exec(n))){ const i=m.index+m[1].length, nm=m[3]||m[4]||m[5]||""; if(/(?:^|\s)(?:para|pra|pro|da|do|de|na|no|minha|numa|a)\s+$/.test(n.slice(0,i))&&nm) continue;
+    P.push({i,e:m.index+m[0].length,cta:/^(conta|fatura|boleto)/.test(nm),t:/^(saida)/.test(nm)?"OUT":/^entrada/.test(nm)?"IN":/^(recebimento|venda)/.test(nm)?"in":/^(compra|despesa|gasto|fatura|boleto)/.test(nm)?"out":null}); }
+  MARCA.lastIndex=0; while((m=MARCA.exec(n))){ const i=m.index+m[1].length, e=m.index+m[0].length, en=/^entrada/.test(m[3]), ant=n.slice(0,i);
+    if(P.some(p=>i<p.e&&e>p.i)) continue; if(/(?:^|\s)(?:dei|deu|dar|pagar|paguei|comprei|gastei|de|da|do|a|na|no|pra|para|com|minha|custou|por)\s+$/.test(ant)) continue; if(en&&NAO_ENTRADA.test(n.slice(e))) continue;
+    P.push({i,e,t:en?"IN":"OUT",mk:true}); }
+  if(!P.length) return [{t:null,s:txt}];
+  P.sort((a,b)=>a.i-b.i); const lim=s=>s.replace(/^[\s,.;:]+|[\s,;:]+$/g,""), vazio=s=>!/[a-z0-9]/i.test(s);
+  if(P.every(p=>p.mk)&&!vazio(o.raw.slice(0,P[0].i))&&vazio(o.raw.slice(P[P.length-1].e))){ let q=0; return P.map(p=>{ const s=lim(o.raw.slice(q,p.i)); q=p.e; return {t:p.t==="IN"?"in":"out",s}; }).filter(b=>!vazio(b.s)); } // "mercado 50 saída"
+  const out=[]; let modo=null, tp=null, q=0, sobra="";
+  const fecha=ate=>{ const s=lim(sobra+" "+o.raw.slice(q,ate)); sobra=""; if(vazio(s)) return; out.push({t:tp||modo,m:modo,s}); };
+  for(const p of P){ const s=o.raw.slice(q,p.i), tem=precos(sobra+" "+s).length>0&&findAmts(deac(sobra+" "+s).replace(RXMED," ")).length>0;
+    if(!vazio(sobra+s)&&!tem){ if(!p.mk){ if(out.length||modo||!p.t||p.t==="out"||p.t==="in") { sobra=(sobra+" "+o.raw.slice(q,p.e)).trim(); q=p.e; if(p.t&&/[A-Z]/.test(p.t)) modo=p.t.toLowerCase(); continue; } } else if(lim(sobra+s).split(/\s+/).length>3) sobra=""; else { sobra=lim(sobra+" "+s); q=p.e; modo=p.t.toLowerCase(); tp=null; continue; } }
+    else fecha(p.i);
+    q=p.e; if(p.cta&&/^\s*[\d.,]*\s*(?:reais\s+)?d[ea] agua/.test(o.n.slice(q))) sobra="conta"; if(p.t==="IN"||p.t==="OUT"){ modo=p.t.toLowerCase(); tp=null; } else tp=p.t; }
+  fecha(o.raw.length); return out.length?out:[{t:null,s:txt}];
+}
+function listaCrua(txt,livre){ // "20 água 35 almoço 100 gasolina" ou "mercado 50 padaria 20", sem dizer "reais"
+  const o=cutter(" "+txt+" "); for(let i=0;i<9;i++){ const a=o.n; pickDate(o); if(a===o.n) break; } o.cut(/\b\d{1,2}\s*(?:x|vezes|parcelas)\b/);
+  const n=o.n.replace(new RegExp("(^|\\s)(\\d+(?:[.,]\\d+)?)\\s*(?:"+MEDIDA+")(?=[\\s,.;]|$)","g"),m=>" ".repeat(m.length)), A=findAmts(n).filter(a=>a.s||a.v>3); if(A.length<2) return [txt];
+  const R=" "+cutter(txt).raw+" ", pal=s=>/[a-z]{2,}/.test(s.replace(new RegExp(FILL.source,"g")," ")), ini=pal(n.slice(0,A[0].i)), fim=pal(n.slice(A[A.length-1].e)); if(ini===fim||(ini&&!livre)) return [txt];
+  for(let i=1;i<A.length;i++) if(!pal(n.slice(A[i-1].e,A[i].i))) return [txt];
+  const N=" "+cutter(txt).n+" "; let de=0; const c=(ini?A.slice(0,-1):A.slice(1)).map((a,i)=>{ let k;
+    if(ini){ k=a.e; const d=N.slice(k,A[i+1].i).match(DTINI); if(d&&!TEMDT.test(N.slice(de,a.i))) k+=d[0].length; } else { k=a.i; const d=N.slice(A[i].e,k).match(DTFIM); if(d) k-=d[0].length; } de=k; return k; }), out=[]; let p=0; for(const k of c){ out.push(R.slice(p,k)); p=k; } out.push(R.slice(p)); return out.map(s=>s.replace(/^[\s,;.]+/,"").trim()); }
+function partes(txt){ // a fala inteira -> [{s, t, novo}]
+  const L=[]; for(const b of blocos(txt)){ let g=divide(b.s); if(g.length<2) g=listaCrua(b.s,!!b.t||ANT.on); g.forEach((s,i)=>L.push({s,t:b.t,novo:i===0})); } return L; }
+const prepara = txt => arrumaValor(juntaCentavos(wordsToNum(arrumaFala(limpaFala(txt).replace(/\s+/g," ")))));
+
+/* ---- gastos antigos: com a chave ligada, a data é obrigatória ---- */
+const ANT={on:false}; try{ ANT.on=localStorage.getItem(KEY+".ant")==="1"; }catch(e){}
+function antHTML(){ return '<button type="button" class="antg" role="switch" data-ant="1" aria-checked="'+ANT.on+'"><i></i><span><b>Lançar gastos antigos</b><small>'+(ANT.on?"Ligado: se você não falar a data, eu pergunto.":"Desligado: sem data, vale o dia de hoje.")+'</small></span></button>'; }
+
+/* ---- última anotação e lembrete da semana ---- */
+function ultimaHTML(){ let u=null; for(const x of S.tx) if(isFlow(x)&&x.r&&!x.xid&&new Date(x.r)<=new Date()&&!/^x26/.test(x.id)&&(!u||x.r>u.r)) u=x; if(!u) return "";
+  const r=new Date(u.r); if(isNaN(r)) return ""; const dr=ymd(r), q=dr===today()?"hoje":dr===ymd(new Date(Date.now()-864e5))?"ontem":"em "+fmtDM(dr);
+  return '<button type="button" class="ulti" data-edit="'+esc(u.id)+'"><small>Última anotação, '+q+' às '+pad(r.getHours())+'h'+pad(r.getMinutes())+'</small><span><b>'+esc(u.o||nomeCat(u.t,u.c))+'</b><b class="num '+u.t+'">'+(u.t==="in"?"+ ":"− ")+money(u.pn&&u.tp==="Parcelado"?S.tx.filter(z=>z.g===u.g).reduce((s,z)=>s+z.v,0):u.v)+'</b></span><small>'+(u.t==="in"?"Entrada":"Saída")+' do dia '+fmtDM(u.pn?S.tx.filter(z=>z.g===u.g).reduce((m,z)=>z.d<m?z.d:m,u.d):u.d)+(u.f?' · '+esc(u.f==="Crédito"&&u.k?u.k:u.f):'')+'</small></button>'; }
+const LEMB=["Seu saldo está em dia{n}? Confira o que tem nos bancos e em mãos.","Já atualizou o saldo das suas contas esta semana{n}?","Uma vez por semana, vale conferir quanto você tem de verdade{n}.","Quanto tem no banco e na carteira hoje{n}? Deixe o app igual."];
+function lembrete(){ // uma vez por semana, no lugar da frase; some quando o saldo é atualizado
+  if(!S.accounts.length||!S.tut) return ""; const h=today(), dias=d=>Math.round((new Date(h+"T12:00")-new Date(d+"T12:00"))/864e5);
+  const ult=S.accounts.reduce((m,a)=>{ const d=a.upd?ymd(new Date(a.upd)):(a.iniData||""); return d>m?d:m; },""); if(ult&&dias(ult)<7) return "";
+  if(S.lemb&&S.lemb!==h&&dias(S.lemb)<7) return ""; if(S.lembV===h) return "";
+  if(S.lemb!==h) setTimeout(()=>{ if(LOADED){ S.lemb=h; save(); } },0);
+  return LEMB[Math.floor(new Date(h+"T12:00")/6048e5)%LEMB.length]; }
+
+/* ======================= COMPLETAR O QUE FALTOU: uma pergunta por vez ======================= */
+let FILA=null;
+const filaChave=KEY+".fila";
+function filaGuarda(){ try{ FILA&&FILA.it.length?localStorage.setItem(filaChave,JSON.stringify({u:UID,it:FILA.it.map(z=>({r:z.r,ids:z.ids||null}))})):localStorage.removeItem(filaChave); }catch(e){} }
+function filaVolta(){ try{ const g=JSON.parse(localStorage.getItem(filaChave)||"null"); if(g&&g.u===UID&&g.it&&g.it.length&&!FILA){ const it=g.it.filter(z=>!z.ids||z.ids.every(id=>S.tx.some(x=>x.id===id))).map(z=>({r:z.r,ids:z.ids})); if(it.length) filaPoe(it); } }catch(e){} }
+function filaPoe(it){ FILA=FILA||{it:[],n:0}; FILA.it.push(...it.map(z=>z.r?z:{r:z})); filaAnda(); }
+function filaSalva(z){ // grava, ou regrava com a resposta nova
+  const velho=z.ids; if(velho){ if(!velho.every(id=>S.tx.some(x=>x.id===id))){ z.ok=true; return; } S.tx=S.tx.filter(x=>!velho.includes(x.id)); }
+  const s=saveItem(z.r); if(s.err){ say(esc(s.err)); z.ok=true; return; }
+  if(!z.f){ z.f=velho&&HOME.feed.find(f=>f.k==="ok"&&f.ids[0]===velho[0]); if(!z.f){ z.f={k:"ok",obs:z.r.o}; HOME.feed.push(z.f); } }
+  z.ids=z.f.ids=s.ids; z.f.nocard=s.nocard; }
+const faltaData=z=>ANT.on&&!z.r.temD, faltaForma=z=>!z.ok&&z.ids&&!z.r.fOk&&!z.r.f, faltaCartao=z=>!z.ok&&z.ids&&z.r.f==="Crédito"&&!z.r.k&&S.cards.length>1&&z.r.t==="out";
+function filaAnda(){
+  if(!FILA) return; const I=FILA.it; let p=null;
+  for(const z of I) if(!z.ids&&!z.ok&&z.r.v&&z.r.c&&!faltaData(z)) filaSalva(z);
+  let z=I.find(z=>!z.ok&&!z.ids&&!z.r.v); if(z) p={k:"v",g:[z]};
+  if(!p){ const g=I.filter(z=>!z.ok&&!z.ids&&faltaData(z)); if(g.length) p={k:"d",g:FILA.solD?[g[0]]:g}; }
+  if(!p){ z=I.find(z=>!z.ok&&!z.ids&&!z.r.c); if(z) p={k:"c",g:[z]}; }
+  if(!p) for(const t of ["out","in"]){ const g=I.filter(z=>z.r.t===t&&faltaForma(z)); if(g.length){ p={k:"f",g:FILA.solF?[g[0]]:g}; break; } }
+  if(!p){ const g=I.filter(faltaCartao); if(g.length) p={k:"k",g:FILA.solF?[g[0]]:g}; }
+  FILA.p=p; filaGuarda(); if(!p){ FILA=null; filaGuarda(); } filaTela(); if(UI.tab==="home") keep(render); }
+const descIt=z=>'<li><span>'+esc(z.r.o||(z.r.c?nomeCat(z.r.t,z.r.c):z.r.t==="in"?"Entrada":"Saída"))+(z.r.d&&z.r.d!==today()?' <small>'+fmtDM(z.r.d)+'</small>':'')+'</span>'+(z.r.v?'<b class="num">'+money(z.r.v)+'</b>':'')+'</li>';
+function filaTela(){
+  let d=document.getElementById("fila"); if(!FILA||!FILA.p){ if(d) d.remove(); return; }
+  if(!d){ d=document.createElement("div"); d.id="fila"; d.className="perg"; document.body.append(d); }
+  const p=FILA.p, z=p.g[0], t=z.r.t, varios=p.g.length>1, bt=(v,l)=>'<button type="button" data-fl="'+esc(v)+'">'+esc(l)+'</button>'; let tit, corpo, pula="Pular", extra="";
+  if(p.k==="v"){ tit="Qual foi o valor?"; pula="Não anotar"; corpo='<form id="fl-vf" class="fl-l"><div class="money"><span aria-hidden="true">'+simb()+'</span><input id="fl-v" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Valor"></div><button class="btn" type="submit">Pronto</button></form>'; }
+  else if(p.k==="d"){ tit=varios?"Foi tudo em que dia?":"Que dia foi?"; pula="Foi hoje"; const D=n=>{ const x=new Date(); x.setDate(x.getDate()+n); return ymd(x); };
+    corpo='<div class="pick">'+bt(D(-1),"Ontem")+bt(D(-2),"Anteontem")+bt(D(-3),dayTitle(D(-3)))+'</div><form id="fl-df" class="fl-l"><input id="fl-d" type="date" max="'+today()+'" value="'+(FILA.ultD||"")+'" aria-label="Escolher a data"><button class="btn" type="submit">Usar</button></form>'; if(varios) extra="Cada um num dia"; }
+  else if(p.k==="c"){ const g=FILA.g; pula="Não sei"; tit=t==="in"?"De onde veio?":"Que tipo de gasto foi?";
+    corpo='<div class="pick'+(g?" gr":"")+'">'+(g==="*"?maes(t).map(x=>bt("g:"+x,x)).join(""):g?subsDe(t,g).map(c=>bt(c,nomeSub(t,c)==="Geral"?c:nomeSub(t,c))).join(""):topCats(t).filter(c=>!/^Outr[oa]s /.test(c)).map(c=>bt(c,c)).join("")+bt("g:*","Ver todas…"))+'</div>'+(g?'<button type="button" class="addlink" data-fl="'+(g==="*"?"g:":"g:*")+'">‹ Voltar</button>':''); }
+  else if(p.k==="f"){ tit=t==="in"?(varios?"Como recebeu tudo isso?":"Como recebeu?"):(varios?"Como pagou tudo isso?":"Como pagou?"); pula="Não informar"; const F=(t==="out"?["PIX","Crédito","Débito","Dinheiro","Boleto","Alimentação","TED/Transferência"]:FORMAS.in.filter(f=>f!=="Crédito"&&f!=="Débito")).concat(S.formas[t]);
+    corpo='<div class="pick">'+F.map(f=>bt(f,f==="PIX"?"Pix":f==="Alimentação"?"Vale alimentação":f==="TED/Transferência"?"Transferência":f)).join("")+'</div>'; if(varios) extra="Foi de jeitos diferentes"; }
+  else { tit="Em qual cartão?"; pula="Não sei"; corpo='<div class="pick">'+S.cards.map(c=>bt(c.n,c.n)).join("")+'</div>'; if(varios) extra="Foram cartões diferentes"; }
+  d.innerHTML='<div class="perg-c fl" role="dialog" aria-modal="true" aria-labelledby="fl-t"><h2 id="fl-t" tabindex="-1">'+tit+'</h2><ul class="fl-i">'+p.g.map(descIt).join("")+'</ul>'+corpo+'<div class="fl-b">'+(extra?'<button type="button" class="addlink" data-flx="1">'+extra+'</button>':'')+'<button type="button" class="addlink" data-flp="1">'+pula+'</button></div></div>';
+  const i=$("#fl-v")||$("#fl-t"); if(i) i.focus({preventScroll:true}); }
+function filaResp(v){ // aplica a resposta em todos da pergunta
+  const p=FILA.p; for(const z of p.g){ const r=z.r;
+    if(p.k==="v") r.v=v; else if(p.k==="d"){ r.d=v; r.temD=true; FILA.ultD=v; }
+    else if(p.k==="c"){ r.c=v; learnCat(r.t,r.o,v); }
+    else if(p.k==="f"){ r.f=v; r.fOk=true; if(v==="Crédito"&&S.cards.length===1) r.k=S.cards[0].n; filaSalva(z); }
+    else if(p.k==="k"){ r.k=v; filaSalva(z); } }
+  FILA.g=null; filaAnda(); }
+function filaPula(){ const p=FILA.p; if(p.k==="d") return filaResp(today());
+  for(const z of p.g){ if(p.k==="v") z.ok=true; else if(p.k==="c") z.r.c=z.r.t==="in"?"Outras entradas":"Outros gastos"; else if(p.k==="f") z.r.fOk=true; else { z.r.f=""; z.r.fOk=true; filaSalva(z); } }
+  FILA.g=null; filaAnda(); }
+document.addEventListener("click",e=>{ const f=e.target.closest("#fila"); if(!f||!FILA) return; if(e.target.closest("form")&&!e.target.closest("[data-fl]")) return; e.stopImmediatePropagation(); const b=e.target.closest("button"); if(!b) return; const v=b.dataset.fl;
+  if(b.dataset.flp) return filaPula();
+  if(b.dataset.flx){ FILA.p.k==="d"?FILA.solD=true:FILA.solF=true; return filaAnda(); }
+  if(v===undefined) return;
+  if(FILA.p.k==="c"&&v.startsWith("g:")){ const g=v.slice(2), l=g&&g!=="*"?subsDe(FILA.p.g[0].r.t,g):[]; if(l.length===1) return filaResp(l[0]); FILA.g=g||null; return filaTela(); }
+  filaResp(v); },true);
+document.addEventListener("submit",e=>{ if(e.target.id==="fl-vf"){ e.preventDefault(); e.stopImmediatePropagation(); const v=toNumber($("#fl-v").value); if(v>0) filaResp(Math.round(v*100)/100); else $("#fl-v").focus(); } else if(e.target.id==="fl-df"){ e.preventDefault(); e.stopImmediatePropagation(); const v=$("#fl-d").value; if(v) filaResp(v); } },true);
+document.addEventListener("keydown",e=>{ if(FILA&&e.key==="Escape"){ e.stopImmediatePropagation(); filaPula(); } },true);
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-ant]"); if(b){ ANT.on=!ANT.on; try{ localStorage.setItem(KEY+".ant",ANT.on?"1":"0"); }catch(_){} keep(render); return; }
+  if(e.target.closest("[data-lemb]")){ S.lembV=today(); save(); } },true);
 
 /* ======================= INÍCIO: TELA ======================= */
 const topCats = t => { const m={}; for(const x of S.tx) if(x.t===t) m[x.c]=(m[x.c]||0)+1; const base=t==="out"?["Supermercado","Lanche e fast food","Farmácia e remédios","Combustível","Compras online"]:["Salário","Serviços prestados","Venda de itens","Freelance e bicos","Transferência recebida"]; const l=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).concat(base).filter((c,i,a)=>a.indexOf(c)===i&&S.cats[t].includes(c)&&!/^Outr[oa]s /.test(c)).slice(0,6); const o=t==="out"?"Outros gastos":"Outras entradas"; if(S.cats[t].includes(o)) l.push(o); return l; };
@@ -2361,35 +2626,36 @@ function useSug(z){
   if(!z.v){ HOME.pendR=r; say("<b>"+esc(r.o||x.c)+"</b>. Qual foi o valor?"); return; }
   putItem(r);
 }
-function putItem(r){ const s=saveItem(r); if(s.err) say(esc(s.err)); else HOME.feed.push({k:"ok",ids:s.ids,nocard:s.nocard}); }
+function putItem(r){ filaPoe([r]); }
 function feedHTML(f,i){
   if(f.k==="me") return '<div class="said">'+esc(f.txt)+'</div>';
   if(f.k==="txt") return '<div class="ans"><p>'+f.html+'</p>'+(f.btn||"")+'</div>';
-  if(f.k==="cat") return '<div class="ans"><p><b>'+money(f.r.v)+(f.r.o?" · "+esc(f.r.o):"")+'</b><br>Onde eu guardo '+(f.r.t==="in"?"essa entrada":"esse gasto")+'? Da próxima vez eu já sei.</p><div class="pick">'+topCats(f.r.t).map(c=>'<button data-hcat="'+i+'|'+esc(c)+'">'+esc(c)+'</button>').join("")+'<button data-hman="'+i+'">Ver todas…</button></div></div>';
   const x=S.tx.find(z=>z.id===f.ids[0]);
   if(!x) return '<div class="ans"><p class="ok-m">Lançamento excluído.</p></div>';
   const tr=x.t==="tr", quando=dayTitle(x.d)+(x.h?" às "+x.h.replace(":","h"):""), onde=tr?accName(x.a)+" → "+accName(x.a2):x.f==="Crédito"?"Cartão "+x.k:x.f||"";
-  const ac=!tr&&x.f!=="Crédito"&&S.accounts.length?(accById(x.a)?'<div class="ok-s on"><span>'+(x.t==="in"?"Entrou em ":"Saiu de ")+'<b>'+esc(accName(x.a))+'</b>'+(mexeSaldo(x)?' · saldo <b class="num">'+money(accBalance(accById(x.a)))+'</b>':'')+'</span><button data-qual="'+esc(x.id)+'">Mudar</button></div>':'<div class="ok-s"><span>Seu saldo não mudou.</span><button data-qual="'+esc(x.id)+'">'+(x.t==="in"?"Somar em uma conta":"Descontar de uma conta")+'</button></div>'):"";
   return '<div class="ans"><div class="ok-h '+(tr?"neu":x.t)+'"><span>✓ '+(tr?"Transferência anotada":x.t==="in"?"Entrada anotada":"Saída anotada")+'</span></div><div class="ok-v num">'+(x.pn&&x.tp==="Parcelado"?x.pn+"x de ":"")+money(x.v)+'</div>'+
-    '<div>'+(tr?"":'<div class="ok-c">'+esc(nomeCat(x.t,x.c))+(x.o?" · "+esc(x.o):"")+'</div>')+'<div class="ok-m">'+esc(quando)+(onde?' · '+esc(onde):'')+(x.pn?' · '+(x.tp==="Recorrente"?"repete por "+x.pn+" meses":"total "+money(S.tx.filter(z=>z.g===x.g).reduce((s,z)=>s+z.v,0))):'')+'</div>'+(f.nocard?'<div class="ok-m">Você não tem cartão cadastrado, então anotei sem cartão.</div>':'')+'</div>'+ac+
+    '<div>'+(tr?"":'<div class="ok-c">'+esc(nomeCat(x.t,x.c))+(x.o?" · "+esc(x.o):"")+'</div>')+'<div class="ok-m">'+esc(quando)+(onde?' · '+esc(onde):'')+(x.pn?' · '+(x.tp==="Recorrente"?"repete por "+x.pn+" meses":"total "+money(S.tx.filter(z=>z.g===x.g).reduce((s,z)=>s+z.v,0))):'')+'</div>'+(f.nocard?'<div class="ok-m">Você não tem cartão cadastrado, então anotei sem cartão.</div>':'')+'</div>'+
     '<div class="btnrow"><button class="btn ghost" data-edit="'+esc(x.id)+'">Corrigir</button>'+(tr?"":'<button class="btn ghost" data-hswap="'+i+'">Era '+(x.t==="in"?"saída":"entrada")+'</button>')+'<button class="btn ghost" data-hundo="'+i+'">Excluir</button></div></div>';
 }
 function viewHome(){
   if(!HOME.frase) novaFrase();
   const last=HOME.feed.map(feedHTML), groups=[]; HOME.feed.forEach((f,i)=>{ if(f.k==="me"||!groups.length) groups.push([]); groups[groups.length-1].push(last[i]); });
   return '<section class="view home">'+
-    '<div class="hello"><canvas class="orb" id="orbe" width="168" height="132" aria-hidden="true"></canvas><h1>'+esc(HOME.frase)+'</h1></div>'+
+    '<div class="hello"><canvas class="orb" id="orbe" width="168" height="132" aria-hidden="true"></canvas><h1>'+esc(HOME.frase)+'</h1>'+(HOME.lemb?'<button type="button" class="lembl" data-lemb="1" data-tab="carteira">Atualizar agora</button>':'')+'</div>'+ultimaHTML()+
     '<form class="ask'+(HOME.on?" on":"")+'" id="askform" autocomplete="off"><textarea id="ask-t" rows="2" aria-label="Escreva o que gastou ou recebeu" placeholder="Fale ou escreva aqui…">'+esc(HOME.text)+'</textarea>'+
-      '<div class="askrow"><button type="button" class="mic" data-mic="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span id="mic-l">'+micLabel()+'</span></button><button type="submit" class="send">Enviar</button></div></form>'+
+      '<div class="askrow"><button type="button" class="mic" data-mic="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="wave" aria-hidden="true"><i></i><i></i><i></i></span><span id="mic-l">'+micLabel()+'</span></button><button type="submit" class="send">Enviar</button></div>'+(HOME.on?'<p class="mic-i" id="mic-i" aria-live="off">'+micInfo()+'</p>':antHTML())+'</form>'+
     (groups.length ? '<div class="feed" aria-live="polite">'+groups[groups.length-1].join("")+'</div>' : '')+
     instCard()+sugHTML()+
     (groups.length>1 ? '<div class="feed">'+groups.slice(0,-1).reverse().map(g=>g.join("")).join("")+'</div>' : '')+
   '</section>';
 }
-function sendHome(txt){ HOME.text=""; handleSay(txt); if(UI.tab==="home") keep(render); }
+function micDesliga(){ if(!HOME.on) return; HOME.on=false; clearInterval(MIC.tick); const r=rec; rec=null; if(r){ r.onresult=r.onend=r.onerror=r.onstart=r.onspeechstart=r.onspeechend=null; try{ r.abort(); }catch(_){} } micUI(); }
+function sendHome(txt){ txt=limpaFala(txt); micDesliga(); MIC.base=MIC.cur=""; MIC.fim=false; HOME.text=""; handleSay(txt); if(UI.tab==="home") keep(render); }
 /* ---- microfone: espera a pessoa terminar de falar ---- */
 const SR = window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
-const ESPERA=4000, SEMFALA=10000; // 4 s de silêncio para anotar; 10 s se não falar nada
+const SEMFALA=10000, espera=()=>ANT.on?7000:4000, LIMITE=()=>ANT.on?120:60; // silêncio para anotar; 10 s se não falar nada; tempo máximo de cada gravação, em segundos
+let CONTA=["",0]; function contaItens(){ const x=micTxt(); if(x!==CONTA[0]){ let q=0; try{ q=x?partes(prepara(x)).filter(p=>precos(p.s).length).length:0; }catch(_){} CONTA=[x,q]; } return CONTA[1]; }
+function micInfo(){ const g=Math.max(0,Math.floor((Date.now()-(MIC.ini||Date.now()))/1000)), L=LIMITE(), f=n=>Math.floor(n/60)+":"+pad(n%60), q=contaItens(), r=L-g; return r<=10?"Faltam "+Math.max(0,r)+" segundos. Depois é só gravar de novo.":f(g)+" de "+f(L)+(q?" · "+q+(q>1?" lançamentos":" lançamento"):""); }
 const MIC={base:"",cur:"",ult:0,vivo:false,falando:0,fim:false,bad:null,tick:0};
 const ANDROID=/android/i.test(navigator.userAgent), IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 function junta(a,b){ // une dois pedaços sem repetir o que veio nos dois
@@ -2401,7 +2667,8 @@ function lePartes(res){ const P=[]; for(let i=0;i<res.length;i++){ const p=res[i
 const micTxt=()=>junta(MIC.base,MIC.cur);
 const micLabel=()=>HOME.on?"Ouvindo…":"Toque e fale";
 function micUI(){ const f=$("#askform"); if(!f) return; f.classList.toggle("on",HOME.on); const l=$("#mic-l"), m=micLabel(); if(l && l.textContent!==m) l.textContent=m;
-  const falta=HOME.on&&micTxt()&&!MIC.falando ? Math.max(0,1-(Date.now()-MIC.ult)/ESPERA) : 1; f.style.setProperty("--falta",falta); cresce(); }
+  const mi=$("#mic-i"); if(mi){ const t=micInfo(); if(mi.textContent!==t) mi.textContent=t; mi.classList.toggle("fim",t[0]==="F"); }
+  const falta=HOME.on&&micTxt()&&!MIC.falando ? Math.max(0,1-(Date.now()-MIC.ult)/espera()) : 1; f.style.setProperty("--falta",falta); cresce(); }
 function cresce(){ const t=$("#ask-t"); if(!t) return; t.style.height="auto"; t.style.height=Math.min(t.scrollHeight+2,260)+"px"; }
 function micMsg(m){ say(m); if(UI.tab==="home") keep(render); }
 function micFim(){ // terminou de verdade
@@ -2416,7 +2683,7 @@ function micFim(){ // terminou de verdade
 function micOuve(){ // escuta contínua; se o celular cortar, volta na hora e a contagem recomeça
   const r=rec=new SR(); r.lang="pt-BR"; r.interimResults=true; r.continuous=true; r.maxAlternatives=1; const t0=Date.now(); MIC.vivo=false; MIC.falando=0;
   r.onstart=()=>{ if(rec===r){ MIC.vivo=true; MIC.ult=Date.now(); } };
-  r.onresult=e=>{ const s=lePartes(e.results); MIC.vivo=true; if(s!==MIC.cur){ MIC.cur=s; MIC.ult=Date.now(); if(MIC.falando) MIC.falando=Date.now(); } HOME.text=micTxt(); const t=$("#ask-t"); if(t) t.value=HOME.text; micUI(); };
+  r.onresult=e=>{ const s=lePartes(e.results); MIC.vivo=true; if(s!==MIC.cur){ MIC.cur=s; MIC.ult=Date.now(); if(MIC.falando) MIC.falando=Date.now(); } HOME.text=limpaFala(micTxt()); const t=$("#ask-t"); if(t) t.value=HOME.text; micUI(); };
   r.onspeechstart=()=>{ MIC.falando=MIC.ult=Date.now(); };
   r.onspeechend=()=>{ MIC.falando=0; MIC.ult=Date.now(); };
   r.onerror=e=>{ if(e.error!=="no-speech"&&e.error!=="aborted") MIC.bad=e.error; };
@@ -2432,12 +2699,12 @@ function micPara(){ // ainda espera a última palavra chegar
 function toggleMic(){
   if(HOME.on) return micPara();
   if(!SR){ micMsg("Este navegador não tem gravação de voz. Abra no <b>Google Chrome</b>, ou toque no campo e use o microfone do teclado do celular."); const t=$("#ask-t"); if(t) t.focus(); return; }
-  Object.assign(MIC,{base:"",cur:"",ult:Date.now(),fim:false,bad:null}); const ini=Date.now(); HOME.text=""; const t=$("#ask-t"); if(t) t.value="";
-  try{ HOME.on=true; micOuve(); }catch(_){ HOME.on=false; rec=null; return micMsg("Não consegui ligar o microfone. Pode escrever no campo acima."); }
-  clearInterval(MIC.tick); MIC.tick=setInterval(()=>{ if(!HOME.on) return clearInterval(MIC.tick); const g=Date.now();
+  Object.assign(MIC,{base:"",cur:"",ult:Date.now(),fim:false,bad:null,ini:Date.now()}); const ini=MIC.ini; HOME.text=""; const t=$("#ask-t"); if(t) t.value="";
+  try{ HOME.on=true; if(UI.tab==="home") keep(render); micOuve(); }catch(_){ HOME.on=false; rec=null; return micMsg("Não consegui ligar o microfone. Pode escrever no campo acima."); }
+  clearInterval(MIC.tick); MIC.tick=setInterval(()=>{ if(!HOME.on) return clearInterval(MIC.tick); const g=Date.now(), passou=(g-ini)/1000-LIMITE(); if(passou>0&&(g-MIC.ult>900||passou>8)){ micPara(); return micUI(); }
     if(MIC.falando && g-MIC.falando>8000) MIC.falando=0; // barulho de fundo não segura para sempre
     if(!MIC.vivo && g-MIC.ult<8000) return micUI(); // microfone religando: não conta como silêncio
-    if(micTxt() ? !MIC.falando && g-MIC.ult>ESPERA : g-ini>SEMFALA && !MIC.falando) micPara(); micUI(); },150);
+    if(micTxt() ? !MIC.falando && g-MIC.ult>espera() : g-ini>SEMFALA && !MIC.falando) micPara(); micUI(); },150);
   micUI();
 }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&HOME.on) micPara(); });
@@ -2471,10 +2738,8 @@ document.addEventListener("click", e=>{
   if(ds.hswap){ const f=HOME.feed[+ds.hswap], L=S.tx.filter(x=>f.ids.includes(x.id)); if(!L.length) return; const x=L[0], nt=x.t==="in"?"out":"in";
     const r={t:nt,v:x.v,o:x.o||x.c,d:x.d,h:x.h,f:FORMAS[nt].includes(x.f)&&x.f!=="Crédito"?x.f:"",a:x.a,tipo:x.pn?x.tp:"Único",nparc:x.pn,modo:"parcela"}; r.c=guessCat(nt,deac(r.o),r.o);
     S.tx=S.tx.filter(z=>!f.ids.includes(z.id)); save();
-    if(r.c){ const s=saveItem(r); HOME.feed[+ds.hswap]=s.err?{k:"txt",html:esc(s.err)}:{k:"ok",ids:s.ids}; } else HOME.feed[+ds.hswap]={k:"cat",r};
+    r.temD=true; const s=r.c?saveItem(r):null; if(s&&!s.err) HOME.feed[+ds.hswap]={k:"ok",ids:s.ids}; else { HOME.feed.splice(+ds.hswap,1); filaPoe([r]); }
     return keep(render); }
-  if(ds.hcat){ const i=ds.hcat.indexOf("|"), k=+ds.hcat.slice(0,i), f=HOME.feed[k]; f.r.c=ds.hcat.slice(i+1); learnCat(f.r.t,f.r.o,f.r.c); if(!f.r.o) S.learn[f.r.t]["~"+f.r.f+"|"+f.r.v]=f.r.c; const s=saveItem(f.r); HOME.feed[k]=s.err?{k:"txt",html:esc(s.err)}:{k:"ok",ids:s.ids,nocard:s.nocard}; return keep(render); }
-  if(ds.hman){ const r=HOME.feed[+ds.hman].r; DRAFT[r.t]=Object.assign(blankDraft(r.t),{o:r.o,hasObs:!!r.o,v:fmtInput(r.v),f:r.f==="Crédito"&&!r.k?"":r.f,venc:r.d||today(),pag:r.d||today(),tipo:r.tipo,n:String(r.nparc||""),modo:r.modo||"total"},r.k?{k:r.k}:{},r.a?{a:r.a}:{}); HOME.feed.splice(+ds.hman,1); UI.tab=r.t; render(); window.scrollTo(0,0); pkAbre($("#"+r.t+"-c")); }
 });
 document.addEventListener("input", e=>{ if(e.target.id==="ask-t") HOME.text=e.target.value; });
 document.addEventListener("keydown", e=>{ if(e.target.id==="ask-t" && e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); sendHome(e.target.value); } });
@@ -2514,12 +2779,12 @@ function applyRemote(){
   if(!LOADED) return pronto();
   if(typing()) lateRender=true; else keep(render);
 }
-function pronto(){ LOADED=true; UI.slow=false; clearTimeout(waitT); waitT=0; ONB.ready=false; HOME.frase=""; render(); if(BASE.main.v&&!BASE.main.cart) save(); tutAuto(); }
+function pronto(){ LOADED=true; UI.slow=false; clearTimeout(waitT); waitT=0; ONB.ready=false; HOME.frase=""; render(); if(BASE.main.v&&!BASE.main.cart) save(); filaVolta(); tutAuto(); }
 function novaConta(){ const o=seedState(); o.nome=(USER&&USER.displayName)||""; o.email=(USER&&USER.email)||""; const t=temaLocal(); if(t){ o.theme=t; o.temaOk=true; } return arruma(o); }
 function arruma(o){ const old=S; S=migrate(o); m5fix(); S.sim=Object.assign({},SIMDEF,S.sim||{}); S.simSaved=S.simSaved||[]; if(S.invOn===undefined) S.invOn=invAccs().length>0; const r=S; S=old; return r; }
 function onUser(u){
   if(STOP){ STOP(); STOP=null; }
-  USER=u; UID=u?u.uid:null; LOADED=false; RAW=null; if(TUT) tutFim(false); BASE={main:{},tx:{}}; HOME.feed=[]; HOME.pend=HOME.pendR=null; DRAFT.in=DRAFT.out=null; SHEET=null; UI.tab="home"; UI.auth=true; UI.listMonth=UI.dashMonth=UI.fim=null;
+  USER=u; UID=u?u.uid:null; LOADED=false; RAW=null; if(TUT) tutFim(false); if(FILA){ FILA=null; filaTela(); } BASE={main:{},tx:{}}; HOME.feed=[]; HOME.pend=HOME.pendR=null; DRAFT.in=DRAFT.out=null; SHEET=null; UI.tab="home"; UI.auth=true; UI.listMonth=UI.dashMonth=UI.fim=null;
   if(u){ LOGIN.busy=false; LOGIN.err=""; LOGIN.p=""; STOP=CLOUD.listen(UID,(main,meses,server)=>{ RAW={main,meses,server}; clearTimeout(applyT); applyT=setTimeout(applyRemote,60); }, e=>{ console.error(e); UI.fail=true; render(); }); }
   else S=arruma(seedState());
   renderSheet(); render();
@@ -2768,9 +3033,9 @@ const TOURS={
   geral:{n:"Tour geral",p:[
     ["home","#askform","Fale ou escreva","Toque no microfone e diga, por exemplo: gastei 30 reais na padaria. O app anota sozinho."],
     ["out","#out-v","Saídas: o que você gastou","Essa é a parte que você mais vai usar. Digite o valor, escolha a categoria e toque em Salvar saída.",null,1],
-    ["out","#out-a","De qual conta saiu?","É opcional. O saldo só muda se você escolher uma conta. Sem conta, o gasto fica só anotado.",null,1],
+    ["out","#out-f","Como pagou","Pix, dinheiro, débito ou crédito. Se você falar um gasto e esquecer algo, o app pergunta.",null,1],
     ["in","#in-v","Entradas: o que você recebeu","Salário, vendas, Pix recebido. Funciona igual às saídas.",null,1],
-    ["carteira",'[data-wnew="conta"]',"Cadastre seus bancos","Na Carteira, toque em Adicionar. Escolha o banco e coloque o saldo que aparece hoje no app dele. Também tem caixinha, poupança e dinheiro.","add",1],
+    ["carteira",'[data-wnew="conta"]',"Cadastre seus bancos","Na Carteira, toque em Adicionar e coloque o saldo de hoje. Uma vez por semana o app lembra de atualizar. Também tem caixinha, poupança e dinheiro.","add",1],
     ["carteira",'[data-wnew="credito"], [data-wnew="debito"]',"Cadastre seus cartões","No mesmo Adicionar ficam crédito, débito, pré-pago e vales. No crédito, informe o limite e os dias de fechar e vencer.","add",1],
     ["carteira",".wr","Mude quando quiser","Toque numa conta ou cartão para editar o saldo, transferir ou excluir.",null,1],
     ["lista",".topo","Lançamentos","Tudo o que foi anotado, mês a mês. Dá para buscar, corrigir e ler o extrato do banco."],
@@ -2778,11 +3043,11 @@ const TOURS={
     ["home",'#tema, .tothe[data-tab="perfil"]',"Claro ou escuro, e Perfil","O sol ou a lua troca as cores, e o app guarda a sua escolha. No Perfil você revê este tutorial."]
   ]},
   mov:{n:"Entradas e saídas",p:[
-    ["home","#askform","Do jeito mais rápido","Fale várias compras de uma vez: 10 no pão e 40 no açougue. Se disser o banco, por exemplo no Nubank, o saldo dele muda."],
-    ["out","#out-v","O valor","Digite só o número. Os pontos entram sozinhos."],
+    ["home","#askform","Do jeito mais rápido","Diga saída e fale várias: padaria 10, próximo, açougue 40. Diga entrada para mudar. Vale para tudo o que vier depois."],
+    ["home",".antg","Gastos antigos","Ligue esta chave para passar gastos de outros dias. Se você não falar a data, o app pergunta."],
     ["out","#out-f","Como pagou","PIX, dinheiro, débito ou crédito. No crédito, o gasto vai para a fatura do cartão."],
-    ["out",'[data-tipo="out|Parcelado"]',"Parcelado ou todo mês","Use Parcelado para compras divididas e Todo mês para contas fixas. Só a primeira parcela pode mexer no saldo."],
-    ["in","#in-v","Recebeu dinheiro?","Anote em Entradas. Escolha a conta só se quiser somar no saldo."],
+    ["out",'[data-tipo="out|Parcelado"]',"Parcelado ou todo mês","Use Parcelado para compras divididas e Todo mês para contas fixas."],
+    ["in","#in-v","Recebeu dinheiro?","Anote em Entradas. O saldo do banco você atualiza na Carteira."],
     ["lista",".topo","Errou?","Toque no lançamento para corrigir ou excluir."]
   ]},
   banco:{n:"Bancos e cartões",p:[
@@ -2798,7 +3063,7 @@ function tutStart(k){ if(!LOADED||!S.onb||UI.onb) return; tutFim(false); TUT={k,
   const d=document.createElement("div"); d.id="tut"; d.setAttribute("role","dialog"); d.setAttribute("aria-modal","true"); d.setAttribute("aria-label","Tutorial");
   d.innerHTML='<div class="tut-hl"></div><div class="tut-card"><small></small><h3></h3><p></p><div class="tut-bts"><button type="button" class="addlink" data-tut="sai">Pular</button><button type="button" class="btn ghost" data-tut="volta">Voltar</button><button type="button" class="btn" data-tut="vai">Próximo</button></div></div>';
   document.body.appendChild(d); tutPasso(); }
-function tutAuto(){ setTimeout(()=>{ if(LOADED&&S.onb&&!UI.onb&&!S.tut&&!TUT) tutStart("geral"); },600); }
+function tutAuto(){ setTimeout(()=>{ if(LOADED&&S.onb&&!UI.onb&&!S.tut&&!TUT&&!FILA) tutStart("geral"); },600); }
 function tutEls(){ const q=TOURS[TUT.k].p[TUT.i][1];
   if(/^#(out|in)-[a-z]+$/.test(q)){ const e=document.querySelector(q), f=e&&e.closest(".field"); if(f) return [f]; }
   const l=[...document.querySelectorAll(q)].filter(e=>e.getClientRects().length); return /^(\.wr$|\.topo|\.hero)/.test(q)?l.slice(0,1):l; }
@@ -2970,7 +3235,7 @@ document.addEventListener("submit", e=>{
       else { S.tx.push({id:uid(), t:"tr", a, a2, v:Math.round(v*100)/100, d:dd, p:dd, r:stamp, o}); S.last=stamp; }
       toast(SHEET.id?"Transferência atualizada":"Transferência registrada: "+accName(a)+" → "+accName(a2));
     } else if(SHEET.kind==="pf"){
-      const a=$("#f-a").value, v=toNumber($("#f-v").value), dd=$("#f-d").value;
+      const a=$("#f-a")?$("#f-a").value:"", v=toNumber($("#f-v").value), dd=$("#f-d").value;
       if(!(v>0)) return sheetErr("Informe um valor maior que zero."); if(!dd) return sheetErr("Informe a data.");
       if(SHEET.id) Object.assign(S.tx.find(z=>z.id===SHEET.id), {a:a||null,v:Math.round(v*100)/100,d:dd,p:dd});
       else { S.tx.push({id:uid(), t:"pf", k:d.k, fk:d.fk, a:a||null, v:Math.round(v*100)/100, d:dd, p:dd, r:stamp, o:""}); S.last=stamp; }
