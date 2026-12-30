@@ -790,7 +790,7 @@ h2{letter-spacing:-.02em}.num,.hero .n,.big2,.kv,.kpi .v{font-variant-numeric:ta
 <script>
 (function(){
 "use strict";
-const VERSION = "2.12.1";
+const VERSION = "2.12.2";
 const KEY = "myfinance.v1";
 const SCHEMA = 4;
 
@@ -813,6 +813,7 @@ const GROUPS = {
     ["Assinaturas",["Streaming (Netflix, Spotify...)","Apps e assinaturas"]],
     ["Compras e presentes",["Compras online","Presentes","Doações e dízimo"]],
     ["Pets",["Ração e pet shop","Veterinário"]],
+    ["Serviços",["Contabilidade","Pedreiro e obras","Eletricista e encanador","Faxina e diarista","Manicure e salão","Barbearia","Estética e massagem","Costura e lavanderia","Assistência técnica","Montagem, frete e mudança","Jardim, piscina e dedetização","Advogado e despachante","Fotografia e festas","Marketing, design e informática","Outros serviços"]],
     ["Banco e impostos",["Empréstimo","Juros e tarifas bancárias","Anuidade de cartão","Imposto de Renda","Impostos e taxas","Seguro de vida","Previdência privada","Pensão alimentícia"]],
     ["Outros",["Loterias e apostas","Cartório e documentos","Outros gastos"]]
   ],
@@ -833,6 +834,7 @@ const doId = (t,id) => id.startsWith("g:") ? x=>x.t===t&&mae(t,x.c)===id.slice(2
 const maes = t => groupedCats(t).map(g=>g[0]);
 const subsDe = (t,g) => (groupedCats(t).find(z=>z[0]===g)||[0,[]])[1];
 const optsCat = (t,sel) => groupedCats(t).map(([g,l])=>'<optgroup label="'+esc(g)+'">'+l.map(c=>'<option value="'+esc(c)+'"'+(c===sel?" selected":"")+'>'+esc(nomeSub(t,c)==="Geral"?c:nomeSub(t,c))+'</option>').join("")+'</optgroup>').join("");
+const ANTIGAS = ["Diarista e faxina","Salão e barbearia"]; // agora em Serviços; o que já foi lançado não muda de lugar
 const DEF_CATS = { out: GROUPS.out.flatMap(g=>g[1]), in: GROUPS.in.flatMap(g=>g[1]) };
 
 
@@ -999,7 +1001,7 @@ function currentFatKey(cd){ return fatKey(cd, today()); }
 /* ======================= CATEGORIAS: BUSCA ======================= */
 function groupedCats(t){
   const m=new Map(GROUPS[t].map(g=>[g[0],[]])), ord=new Map(GROUPS[t].flatMap(g=>g[1]).map((c,i)=>[c,i]));
-  for(const c of S.cats[t]){ const g=mae(t,c); if(!m.has(g)) m.set(g,[]); m.get(g).push(c); }
+  for(const c of S.cats[t]){ if(ANTIGAS.includes(c)&&!S.tx.some(x=>x.c===c)) continue; const g=mae(t,c); if(!m.has(g)) m.set(g,[]); m.get(g).push(c); }
   const L=[...m].filter(z=>z[1].length); for(const z of L) z[1].sort((a,b)=>(ord.has(a)?ord.get(a):999)-(ord.has(b)?ord.get(b):999)||a.localeCompare(b,"pt-BR"));
   const i=L.findIndex(z=>z[0]==="Outros"); if(i>=0) L.push(L.splice(i,1)[0]); return L;
 }
@@ -2251,6 +2253,25 @@ const MAIS={out:{
 "Presente recebido":"mesada|dinheiro do meu pai|dinheiro da minha mae|minha mae me deu|meu pai me deu|minha avo me deu|meu avo me deu",
 "Transferência recebida":"me transferiu|ted recebida|deposito"}};
 const NOVAS=new Set(); for(const t in MAIS){ const tem=new Set(Object.values(KW[t]).flatMap(z=>z.split("|"))); for(const c in MAIS[t]){ const l=MAIS[t][c].split("|").filter(w=>!tem.has(w)&&tem.add(w)); l.forEach(w=>NOVAS.add(w)); KW[t][c]=(KW[t][c]?KW[t][c]+"|":"")+l.join("|"); } }
+/* 2.12.2: serviços. Cada palavra sai de onde estava e passa a valer só aqui (o que é do carro continua no Transporte) */
+const SERV={
+"Contabilidade":"contabilidade|contador|contadora|escritorio contabil",
+"Pedreiro e obras":"pedreiro|servente|pintor|gesseiro|marceneiro|serralheiro|vidraceiro|calheiro|azulejista|mao de obra|marcenaria|serralheria|vidracaria",
+"Eletricista e encanador":"eletricista|encanador|bombeiro hidraulico|chaveiro|desentupidora|desentupimento|antenista|tecnico da internet",
+"Faxina e diarista":"diarista|faxina|faxineira|passadeira|cuidador|cuidadora|empregada domestica",
+"Manicure e salão":"manicure|pedicure|unha|salao|salao de beleza|cabelo|cabelin|cabeleireiro|cabeleireira|escova no cabelo|progressiva|sobrancelha|cilios|depilacao|maquiadora|trancista",
+"Barbearia":"barbearia|barbeiro|barba|corte|cortei|cortei o cabelo|cortar o cabelo|corte de cabelo",
+"Estética e massagem":"estetica|esteticista|massagem|massagista|limpeza de pele|bronzeamento|tatuagem|tatuador|piercing|podologo|drenagem",
+"Costura e lavanderia":"costureira|costura|alfaiate|bainha|lavanderia|sapateiro",
+"Assistência técnica":"assistencia tecnica|conserto do celular|conserto da geladeira|conserto da televisao|conserto do notebook|conserto do computador|conserto da maquina|tecnico da geladeira|tecnico de informatica|formatacao",
+"Montagem, frete e mudança":"montador|montagem de movel|frete|carreto|mudanca|motoboy|guincho",
+"Jardim, piscina e dedetização":"jardineiro|jardinagem|piscineiro|dedetizacao|dedetizadora|capina|rocada",
+"Advogado e despachante":"advogado|advogada|honorarios|despachante|arquiteto|engenheiro",
+"Fotografia e festas":"fotografo|fotografa|filmagem|buffet|garcom|decoradora|animador de festa|dj",
+"Marketing, design e informática":"designer|social media|editor de video|programador|grafica",
+"Outros serviços":"paguei um servico|paguei o servico|paguei servico|prestacao de servico|prestador de servico|adestrador|professor particular"};
+{ const W=new Set(Object.values(SERV).flatMap(z=>z.split("|"))); for(const k in KW.out) KW.out[k]=KW.out[k].split("|").filter(w=>w&&!W.has(w)).join("|");
+  for(const c in SERV) KW.out[c]=SERV[c]; for(const c of ANTIGAS) delete KW.out[c]; }
 const KWL = {}; for(const t of ["in","out"]) KWL[t] = Object.entries(KW[t]).flatMap(([c,s])=>s.split("|").filter(Boolean).map(k=>[k,c])).sort((a,b)=>b[0].length-a[0].length);
 const rxEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
 const hasW = (n,k) => new RegExp("(^|[^a-z0-9])"+rxEsc(k)+"(?![a-z0-9])").test(n);
@@ -2377,7 +2398,7 @@ function understand(seg, inh){
   else if(o.cut(/\b(?:todo mes|todos os meses|por mes|mensalmente|recorrente)\b/)){ r.tipo="Recorrente"; r.nparc=12; r.modo="parcela"; }
   const lim=semQtd(o.n), am=findAmts(lim); let a=am.find(x=>x.s);
   if(!a && am.length){ a=am.find(x=>/\b(gastei|paguei|recebi|ganhei|por|deu|foi|custou|de|entrou|caiu|saiu|guardei|transferi|vendi)\s+$/.test(o.n.slice(0,x.i))) || am[am.length-1]; }
-  if(a){ r.v=a.v; const antes=o.n.slice(0,a.i), dep=o.n.slice(a.e);
+  if(a){ r.v=a.v; if(!a.s&&Number.isInteger(a.v)&&a.v>=1000&&a.v%100&&new RegExp("(^|\\s)"+a.v+"(?![\\d.,])").test(o.n)) r.vq=true; const antes=o.n.slice(0,a.i), dep=o.n.slice(a.e);
     if(/^\s*(?:reais\s+)?(?:cada|a unidade|por unidade)\b/.test(dep)){ const q=antes.match(/(?:^|\s)(\d{1,2})\s+(?!reais)[a-z]/); if(q&&+q[1]>1) r.v=Math.round(a.v*q[1]*100)/100; }
     else if(/^\s*(?:reais\s+)?(?:o|por|cada)\s+(?:quilo|kilo|kg|litro|metro)\b/.test(dep)){ const q=antes.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilos?|quilos?|l|litros?|metros?)\b/); if(q) r.v=Math.round(a.v*parseFloat(q[1].replace(",","."))*100)/100; }
     o.blank(a.i,a.e); o.cut(/\b(?:cada\s+(?:uma?|quilo|kilo|kg|litro|metro)|cada|a unidade|por unidade|(?:o|por)\s+(?:quilo|kilo|kg|litro|metro)(?=\s*$))\b/); }
@@ -2489,7 +2510,13 @@ function juntaCentavos(s){ // "34 90" e "vinte cinquenta" são reais e centavos
   for(let i=0;i<tk.length;i++){ const a=tk[i], b=tk[i+1]||"", ant=deac(tk[i-1]||"").replace(/[^a-z0-9$]/g,""), dep=deac(tk[i+2]||"").replace(/[^a-z]/g,""), m=b.match(/^(\d{2})([,.;!?]*)$/);
     const ano=/^20[23]\d$/.test(a)&&(ant==="de"||ms.has(ant)), mes=dep==="de"&&ms.has(deac(tk[i+3]||"").replace(/[^a-z]/g,""));
     if(m&&/^\d{1,4}$/.test(a)&&!/^(dia|dias|as)$/.test(ant)&&!ano&&!mes&&(dep==="dia"||!med.test(dep))){ out.push(a+","+m[1]+m[2]); i++; } else out.push(a); }
-  return out.join(" "); }
+  return centavosE(out.join(" ")); }
+function centavosE(s){ // "49 e 90" é 49,90; numa lista ("mercado 50 e 30 padaria") continua separado
+  return s.replace(/(^|\s)(\d{1,4}) e ([1-9]\d)(?![\d.,])/g,(m,a,x,y,i,tudo)=>{
+    const antes=deac(tudo.slice(0,i)).split(/[,.;]/).pop().replace(new RegExp(FILL.source,"g")," "), dep=deac(tudo.slice(i+m.length)).trim();
+    if(new RegExp("^(?:"+MEDIDA+")(?![a-z])").test(dep)) return m;
+    const solto=!dep||/^[,.;!?]/.test(dep)||/^(?:reais|real|no|na|em|com|pelo|pela|pix|credito|debito|dinheiro|boleto|ontem|hoje|anteontem|dia)(?![a-z])/.test(dep);
+    return solto||!/[a-z]{3,}/.test(antes) ? a+x+","+y : m; }); }
 const SEPN="compras?|contas?|faturas?|despesas?|gastos?|pagamentos?|lancamentos?|itens|item|valor|registro|anotacao|boleto|coisa|produto|nota|cupom|loja|saidas?|entradas?|recebimentos?|vendas?|pix";
 const SEP=new RegExp("(^|[\\s,.;:])((?:(?:e|ai|dai|agora|depois|entao|tambem|ainda|teve|tem|foi|com)\\s+)*(?:(?:mais\\s+)?(?:uma?\\s+)?(?:outr[ao]|nov[ao]|proxim[ao])\\s+("+SEPN+")|mais\\s+uma?\\s+("+SEPN+")|(?:segund|terceir|quart|quint|sext)[ao]\\s+(compra|conta|saida|entrada|despesa|gasto|pagamento)|proxim[ao](?!\\s+(?:mes|semana|dia|ano|a|ao|aos|as|do|da|dos|das|de|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim|final|quinzena|parcela)(?![a-z]))))(?![a-z])","g");
 const MARCA=/(^|[\s,.;:])((?:(?:e|ai|dai|agora|depois|entao|tambem|uma?|nova|mais|anota|anote|lanca|lance|lancar|coloca|registra|bota)\s+)*(saidas?|entradas?))(?![a-z])/g;
@@ -2555,8 +2582,9 @@ function filaSalva(z){ // grava, ou regrava com a resposta nova
 const faltaData=z=>ANT.on&&!z.r.temD, faltaForma=z=>!z.ok&&z.ids&&!z.r.fOk&&!z.r.f, faltaCartao=z=>!z.ok&&z.ids&&z.r.f==="Crédito"&&!z.r.k&&S.cards.length>1&&z.r.t==="out";
 function filaAnda(){
   if(!FILA) return; const I=FILA.it; let p=null;
-  for(const z of I) if(!z.ids&&!z.ok&&z.r.v&&z.r.c&&!faltaData(z)) filaSalva(z);
+  for(const z of I) if(!z.ids&&!z.ok&&z.r.v&&!z.r.vq&&z.r.c&&!faltaData(z)) filaSalva(z);
   let z=I.find(z=>!z.ok&&!z.ids&&!z.r.v); if(z) p={k:"v",g:[z]};
+  if(!p){ z=I.find(z=>!z.ok&&!z.ids&&z.r.vq); if(z) p={k:"q",g:[z]}; }
   if(!p){ const g=I.filter(z=>!z.ok&&!z.ids&&faltaData(z)); if(g.length) p={k:"d",g:FILA.solD?[g[0]]:g}; }
   if(!p){ z=I.find(z=>!z.ok&&!z.ids&&!z.r.c); if(z) p={k:"c",g:[z]}; }
   if(!p) for(const t of ["out","in"]){ const g=I.filter(z=>z.r.t===t&&faltaForma(z)); if(g.length){ p={k:"f",g:FILA.solF?[g[0]]:g}; break; } }
@@ -2568,6 +2596,7 @@ function filaTela(){
   if(!d){ d=document.createElement("div"); d.id="fila"; d.className="perg"; document.body.append(d); }
   const p=FILA.p, z=p.g[0], t=z.r.t, varios=p.g.length>1, bt=(v,l)=>'<button type="button" data-fl="'+esc(v)+'">'+esc(l)+'</button>'; let tit, corpo, pula="Pular", extra="";
   if(p.k==="v"){ tit="Qual foi o valor?"; pula="Não anotar"; corpo='<form id="fl-vf" class="fl-l"><div class="money"><span aria-hidden="true">'+simb()+'</span><input id="fl-v" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" aria-label="Valor"></div><button class="btn" type="submit">Pronto</button></form>'; }
+  else if(p.k==="q"){ tit="Quanto foi?"; pula="Não anotar"; corpo='<div class="pick">'+bt(z.r.v/100,money(z.r.v/100))+bt(z.r.v,money(z.r.v))+'</div>'; }
   else if(p.k==="d"){ tit=varios?"Foi tudo em que dia?":"Que dia foi?"; pula="Foi hoje"; const D=n=>{ const x=new Date(); x.setDate(x.getDate()+n); return ymd(x); };
     corpo='<div class="pick">'+bt(D(-1),"Ontem")+bt(D(-2),"Anteontem")+bt(D(-3),dayTitle(D(-3)))+'</div><form id="fl-df" class="fl-l"><input id="fl-d" type="date" max="'+today()+'" value="'+(FILA.ultD||"")+'" aria-label="Escolher a data"><button class="btn" type="submit">Usar</button></form>'; if(varios) extra="Cada um num dia"; }
   else if(p.k==="c"){ const g=FILA.g; pula="Não sei"; tit=t==="in"?"De onde veio?":"Que tipo de gasto foi?";
@@ -2579,13 +2608,13 @@ function filaTela(){
   const i=$("#fl-v")||$("#fl-t"); if(i) i.focus({preventScroll:true}); }
 function filaResp(v){ // aplica a resposta em todos da pergunta
   const p=FILA.p; for(const z of p.g){ const r=z.r;
-    if(p.k==="v") r.v=v; else if(p.k==="d"){ r.d=v; r.temD=true; FILA.ultD=v; }
+    if(p.k==="v") r.v=v; else if(p.k==="q"){ r.v=+v; r.vq=false; } else if(p.k==="d"){ r.d=v; r.temD=true; FILA.ultD=v; }
     else if(p.k==="c"){ r.c=v; learnCat(r.t,r.o,v); }
     else if(p.k==="f"){ r.f=v; r.fOk=true; if(v==="Crédito"&&S.cards.length===1) r.k=S.cards[0].n; filaSalva(z); }
     else if(p.k==="k"){ r.k=v; filaSalva(z); } }
   FILA.g=null; filaAnda(); }
 function filaPula(){ const p=FILA.p; if(p.k==="d") return filaResp(today());
-  for(const z of p.g){ if(p.k==="v") z.ok=true; else if(p.k==="c") z.r.c=z.r.t==="in"?"Outras entradas":"Outros gastos"; else if(p.k==="f") z.r.fOk=true; else { z.r.f=""; z.r.fOk=true; filaSalva(z); } }
+  for(const z of p.g){ if(p.k==="v"||p.k==="q") z.ok=true; else if(p.k==="c") z.r.c=z.r.t==="in"?"Outras entradas":"Outros gastos"; else if(p.k==="f") z.r.fOk=true; else { z.r.f=""; z.r.fOk=true; filaSalva(z); } }
   FILA.g=null; filaAnda(); }
 document.addEventListener("click",e=>{ const f=e.target.closest("#fila"); if(!f||!FILA) return; if(e.target.closest("form")&&!e.target.closest("[data-fl]")) return; e.stopImmediatePropagation(); const b=e.target.closest("button"); if(!b) return; const v=b.dataset.fl;
   if(b.dataset.flp) return filaPula();
